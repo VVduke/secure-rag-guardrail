@@ -1,0 +1,7 @@
+openai>=3.35
+python-dotenv>=1.2
+transformers>=5.20
+torch>=2.14
+sentencepiece
+protobuf
+tiktoken
