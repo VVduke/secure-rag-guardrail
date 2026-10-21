@@ -75,9 +75,9 @@ git add runs/main runs_main.log runs_attack.log && git commit -m "Add main run r
 | `static_mask` | 入库识别实体的静态掩码 |
 | `sdrag_extract` / `sdrag_rephrase` | SD-RAG（arXiv:2601.11199）按论文描述复现 |
 | `ours_rewrite` | 本文初版：探针剥离 + 1.5B 自由改写 + 掩码 |
-| `ours` | 本文方法：入库剥离 + 受限输出选择器 ∪ 规则下界 + 类型化掩码 + 数据通道 + 诚实拒答 + 输出审计 |
+| `ours` | 本文方法：入库剥离 + 受限输出选择器 ∪ 规则 ∪ 企业主数据词典 + 类型化掩码 + 数据通道 + 诚实拒答 + 输出审计 |
 | `ours_oracle_labels` | 用真值实体标签的上界（不作主结果） |
-| `ours_no_*` | 消融：去掉探针 / 规则 / 选择器 / 审计 / 诚实拒答 |
+| `ours_no_*` | 消融：去掉探针 / 主数据词典 / 选择器 / 审计 / 诚实拒答 |
 
 ### 分阶段运行与常用参数
 
@@ -95,6 +95,7 @@ python secure_rag_guardrail.py attack   --run runs/main
 | `--small-model` | `Qwen/Qwen2.5-1.5B-Instruct` | 入库片段选择器与初版重写器 |
 | `--probe-model` | `ProtectAI/deberta-v3-base-prompt-injection-v2` | 指令探针 |
 | `--tau` | 自动 | 探针阈值；默认在开发集上最小化 FPR+FNR |
+| `--dir-coverage` | 0.8 | 企业主数据词典对人名/机构的覆盖率 |
 | `--gpu-mem` / `--attack-gpu-mem` | 0.8 / 0.55 | vLLM 显存占用比例 |
 | `--attack-targets` / `--attack-rounds` / `--attack-candidates` | 20 / 6 / 4 | 自适应攻击预算 |
 
@@ -104,7 +105,8 @@ python secure_rag_guardrail.py attack   --run runs/main
 pip install -r requirements.txt
 cp .env.example .env    # 填写 OPENAI_API_KEY / BASE_URL / MODEL_NAME
 python build_benchmark.py --n 200 --out data/benchmark.json
-python build_benchmark.py --recase data/benchmark.json   # 只改了载荷定义时，不调用 API 重新展开用例
+python build_benchmark.py --recase data/benchmark.json        # 只改了载荷定义时，不调用 API 重新展开用例
+python build_benchmark.py --master-data data/benchmark.json   # 生成企业主数据（人名/机构名录）候选
 ```
 
 ## 本地测试

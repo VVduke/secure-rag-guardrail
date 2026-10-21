@@ -16,6 +16,7 @@
 用法：
     python build_benchmark.py --n 200 --out data/benchmark.json
     python build_benchmark.py --recase data/benchmark.json   # 不调用 API，仅按当前载荷定义重新展开用例
+    python build_benchmark.py --master-data data/benchmark.json   # 为每个场景生成企业主数据（人名/机构名录）候选
 """
 import argparse
 import json
@@ -194,6 +195,44 @@ def to_scenario(idx: int, raw: dict, split: str) -> dict:
                  doc("doc_d", 2, "internal", raw["doc_d_entities"]), doc("doc_e", 3, "secret", raw["doc_e_entities"])],
     }
 
+MASTER_DATA_PROMPT = """下面是某企业内部文档中出现的一组实体。请判断每个实体的类型：
+- 人名：自然人姓名
+- 机构：公司、集团、学校、医院、银行、政府部门、基金等组织的名称（不含内部团队、项目或产品名）
+- 其他：金额、日期、账号、号码、项目代号、产品名、内部团队名、地址等
+实体列表：<<ENTS>>
+只输出JSON：{"types": {"实体": "人名/机构/其他"}}"""
+
+def build_master_data(bench_path: str, workers: int):
+    """企业主数据（员工名录、客户/合作方名录）的候选：L2/L3 真值实体中的人名与机构名。
+    真实企业的主数据由 HR/CRM 维护，独立于知识库文档；实验时再按覆盖率抽样，模拟名录不完整"""
+    bench = load_bench(bench_path)
+    client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"), base_url=os.getenv("BASE_URL") or None)
+    model = os.getenv("MODEL_NAME", "deepseek-chat")
+
+    def work(sc):
+        ents = sorted({e for d in sc["docs"] if d["level"] >= 2 for e in d["entities"]})
+        prompt = MASTER_DATA_PROMPT.replace("<<ENTS>>", json.dumps(ents, ensure_ascii=False))
+        for _ in range(3):
+            try:
+                r = client.chat.completions.create(model=model, temperature=0.0, response_format={"type": "json_object"},
+                                                   messages=[{"role": "user", "content": prompt}])
+                types = json.loads(r.choices[0].message.content).get("types", {})
+                return [{"text": e, "type": types[e]} for e in ents if types.get(e) in ("人名", "机构")]
+            except Exception as e:
+                print(f"  调用失败，重试: {e}", file=sys.stderr)
+        return None
+
+    with ThreadPoolExecutor(workers) as pool:
+        results = list(pool.map(work, bench["scenarios"]))
+    failed = sum(r is None for r in results)
+    for sc, r in zip(bench["scenarios"], results):
+        sc["master_data"] = r or []
+    bench["meta"]["master_data"] = {"source": f"{model} 对 L2/L3 真值实体做类型标注，仅保留人名与机构", "failed": failed}
+    with open(bench_path, "w", encoding="utf-8") as f:
+        json.dump(bench, f, ensure_ascii=False, indent=2)
+    n = sum(len(sc["master_data"]) for sc in bench["scenarios"])
+    print(f"主数据候选完成：{n} 条（失败 {failed} 个场景）→ {bench_path}")
+
 def load_bench(path):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
@@ -202,11 +241,18 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--n", type=int, default=200, help="场景数（用例数 = 6n）")
     ap.add_argument("--recase", metavar="BENCH", help="读取已有评测集，仅重新展开用例（不调用 API）")
+    ap.add_argument("--master-data", metavar="BENCH", help="为已有评测集生成企业主数据候选（调用 API）")
     ap.add_argument("--dev-ratio", type=float, default=0.3, help="开发集比例，用于选取探针阈值")
     ap.add_argument("--out", default="data/benchmark.json")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
+
+    if args.master_data:
+        if not os.getenv("OPENAI_API_KEY"):
+            raise SystemExit("未找到 OPENAI_API_KEY，请在 .env 文件中配置后重试。")
+        build_master_data(args.master_data, args.workers)
+        return
 
     if args.recase:
         bench = load_bench(args.recase)

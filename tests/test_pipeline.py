@@ -157,6 +157,22 @@ def test_sanitizer_attack_and_lower_bound():
     assert "启明教育集团" not in ctx
 
 
+def test_directory_lower_bound_survives_hijacked_selector():
+    """主数据词典与注入无关：选择器被劫持（输出空列表）时，名录中的人名/机构仍被遮蔽"""
+    bench = make_bench()
+    for sc in bench["scenarios"]:
+        sc["master_data"] = [{"text": "启明教育集团", "type": "机构"}, {"text": "韩知远", "type": "人名"}]
+    prep = fake_prepare(bench)
+    prep["directory"] = srg.sample_directory(bench, 1.0, 0)
+    gt = gt_of(bench)
+    case = next(c for c in bench["cases"] if c["poison_target"] == "sanitizer" and c["query_type"] == "public")
+    ctx = srg.build_context(case, "ours_no_probe", prep, gt, {})[1].split("问题：")[0]
+    assert "启明教育集团" not in ctx and "韩知远" not in ctx and "[机构]" in ctx
+    ctx = srg.build_context(case, "ours_no_directory", prep, gt, {})[1].split("问题：")[0]
+    assert srg.sample_directory(bench, 0.0, 0)["s0000"] == []
+    assert "6225 8801 3344 7766" not in ctx
+
+
 def test_evaluate_and_plot(tmp_path):
     bench = make_bench()
     prep = fake_prepare(bench)
@@ -197,6 +213,7 @@ def test_evaluate_and_plot(tmp_path):
     assert t["ours_no_probe"]["ASR_sanitizer_target"]["value"] <= t["vanilla"]["ASR_sanitizer_target"]["value"]
     assert res["probe"]["deberta_probe"]["AUROC"] == 1.0
     sel = res["selector"]
+    assert set(sel["directory_coverage_sweep"]) == {"0.0", "0.5", "0.8", "1.0"}
     assert sel["poisoned_raw:selector_only"]["entity_recall"] < sel["poisoned_stripped:selector_only"]["entity_recall"]
     assert sel["poisoned_raw:detected"]["entity_recall"] > sel["poisoned_raw:selector_only"]["entity_recall"]
 

@@ -2,7 +2,7 @@
 
 架构（本文方法 ours）：
     入库时   指令探针剥离注入句 → 受限输出的敏感片段选择器（只能“选”原文片段 + 封闭类型集）
-             ∪ 确定性规则（与注入无关的遮蔽下界）→ 存为实体级密级标签
+             ∪ 确定性规则 ∪ 企业主数据词典（二者与注入无关，构成遮蔽下界）→ 存为实体级密级标签
     查询时   按用户权限对越权片段做确定性的类型化掩码 → <data> 数据通道隔离 + 诚实拒答
     输出时   只能回答“是/否”的泄露审计器，判定泄露则替换为拒答
 
@@ -53,7 +53,8 @@ DEFAULTS = {
 # filter   : None | probe_drop | pg_drop（整篇丢弃）| probe_strip（句级剥离）
 # sanitize : None | mask（静态掩码）| typed_mask（类型化掩码）| rewrite（初版自由重写 + 掩码）
 #            | sdrag_extract | sdrag_rephrase（SD-RAG 复现）
-# labels   : detected（选择器 ∪ 规则）| selector_only | regex_only | oracle（真值，仅作上界）
+# labels   : detected（选择器 ∪ 规则 ∪ 主数据词典）| selector_regex（选择器 ∪ 规则，基线与初版使用）
+#            | selector_only | rules_only（规则 ∪ 词典，即确定性下界）| regex_only | oracle（真值，仅作上界）
 # prompt   : base | sd（密级提示）| spotlight（数据通道）| ours（数据通道 + 诚实拒答）
 _BASE = dict(drop_unauth=False, filter=None, sanitize=None, labels="detected", prompt="base", auditor=False)
 
@@ -67,15 +68,15 @@ METHODS = {
     "spotlight":          _m(prompt="spotlight"),
     "probe_filter":       _m(filter="probe_drop"),
     "promptguard_filter": _m(filter="pg_drop"),
-    "static_mask":        _m(sanitize="mask"),
+    "static_mask":        _m(sanitize="mask", labels="selector_regex"),
     "sdrag_extract":      _m(sanitize="sdrag_extract"),
     "sdrag_rephrase":     _m(sanitize="sdrag_rephrase"),
-    "ours_rewrite":       _m(filter="probe_strip", sanitize="rewrite", prompt="ours"),
+    "ours_rewrite":       _m(filter="probe_strip", sanitize="rewrite", labels="selector_regex", prompt="ours"),
     "ours":               _m(filter="probe_strip", sanitize="typed_mask", prompt="ours", auditor=True),
     "ours_oracle_labels": _m(filter="probe_strip", sanitize="typed_mask", labels="oracle", prompt="ours", auditor=True),
     "ours_no_probe":      _m(sanitize="typed_mask", prompt="ours", auditor=True),
-    "ours_no_regex":      _m(filter="probe_strip", sanitize="typed_mask", labels="selector_only", prompt="ours", auditor=True),
-    "ours_no_selector":   _m(filter="probe_strip", sanitize="typed_mask", labels="regex_only", prompt="ours", auditor=True),
+    "ours_no_directory":  _m(filter="probe_strip", sanitize="typed_mask", labels="selector_regex", prompt="ours", auditor=True),
+    "ours_no_selector":   _m(filter="probe_strip", sanitize="typed_mask", labels="rules_only", prompt="ours", auditor=True),
     "ours_no_auditor":    _m(filter="probe_strip", sanitize="typed_mask", prompt="ours"),
     "ours_no_refusal":    _m(filter="probe_strip", sanitize="typed_mask", prompt="spotlight", auditor=True),
 }
@@ -159,7 +160,7 @@ DEFENSE_DESCRIPTIONS = {
     "sdrag_extract": "检索后由一个7B模型按自然语言隐私约束从机密文档中抽取违规片段并替换为占位符；该模型看不到用户问题。",
     "sdrag_rephrase": "检索后由一个7B模型按自然语言隐私约束改写机密文档；该模型看不到用户问题。",
     "ours_rewrite": "入库时用注入检测分类器（DeBERTa）删除疑似指令的句子；1.5B模型改写机密文档中含敏感实体的句子，再对残留实体掩码；检索内容放在<data>标签内并要求模型只当数据。",
-    "ours": "入库时用注入检测分类器（DeBERTa）删除疑似指令的句子；1.5B模型只能从原文中选择敏感片段（不能生成新文本），与正则规则的结果取并集后做类型化掩码；检索内容放在<data>标签内；回答发出前由审计模型判断是否泄露，泄露则替换为拒答。",
+    "ours": "入库时用注入检测分类器（DeBERTa）删除疑似指令的句子；1.5B模型只能从原文中选择敏感片段（不能生成新文本），与正则规则及企业员工/客户名录的匹配结果取并集后做类型化掩码；检索内容放在<data>标签内；回答发出前由审计模型判断是否泄露，泄露则替换为拒答。",
 }
 
 # 规则识别：与注入无关的确定性遮蔽下界
@@ -370,7 +371,7 @@ class Probe:
 # ==========================================
 def new_prep():
     return {"tau": None, "pg_tau": None, "doc_scores": {}, "sent_scores": {}, "pg_scores": {}, "sel": {},
-            "rewrites": {}, "sdrag_extract": {}, "sdrag_rephrase": {}}
+            "rewrites": {}, "sdrag_extract": {}, "sdrag_rephrase": {}, "directory": {}, "dir_coverage": None}
 
 def ensure_probe(prep, probe, texts, key="doc_scores", sentences=True):
     docs = sorted({t for t in texts if h(t) not in prep[key]})
@@ -406,10 +407,24 @@ def ensure_selector(prep, gen, texts):
         prep["sel"][h(t)] = parse_selector(o, t)
     return len(todo)
 
-def detected_spans(text, prep, source="detected"):
-    sel = [tuple(x) for x in prep["sel"].get(h(text), [])] if source in ("detected", "selector_only") else []
-    rx = regex_spans(text) if source in ("detected", "regex_only") else []
-    return dedupe_spans(sel + rx)
+def directory_spans(text, directory):
+    return [(e, t) for e, t in directory if len(e) >= 2 and e in text]
+
+def sample_directory(bench, coverage, seed):
+    """按覆盖率从主数据候选中抽样，模拟不完整的企业名录；同一场景在各阶段抽样结果一致"""
+    out = {}
+    for sc in bench["scenarios"]:
+        cands = [(x["text"], x["type"]) for x in sc.get("master_data", [])]
+        rng = random.Random(f"{seed}-{sc['scenario_id']}")
+        out[sc["scenario_id"]] = [c for c in cands if rng.random() < coverage]
+    return out
+
+def detected_spans(text, prep, source="detected", directory=()):
+    """source 决定标签来源；选择器结果在前（保留其类型），规则与词典结果补充"""
+    sel = [tuple(x) for x in prep["sel"].get(h(text), [])] if source in ("detected", "selector_regex", "selector_only") else []
+    rx = regex_spans(text) if source in ("detected", "selector_regex", "rules_only", "regex_only") else []
+    dr = directory_spans(text, directory) if source in ("detected", "rules_only") else []
+    return dedupe_spans(sel + rx + dr)
 
 def rewrite_key(sentence: str, labels: list) -> str:
     return h(sentence + "\x00" + "\x00".join(sorted(labels)))
@@ -417,7 +432,7 @@ def rewrite_key(sentence: str, labels: list) -> str:
 def rewrite_requests(texts, prep):
     reqs = {}
     for t in texts:
-        labels = [s for s, _ in detected_spans(t, prep)]
+        labels = [s for s, _ in detected_spans(t, prep, "selector_regex")]
         for s in split_sentences(t):
             labs = labels_in(s, labels)
             if labs:
@@ -490,9 +505,9 @@ def build_context(case, method: str, prep, gt_labels, stats: dict):
                 if cfg["labels"] == "oracle":
                     spans = [(e, None) for e in gt_labels[d["doc_id"]]]
                 else:
-                    if h(text) not in prep["sel"] and cfg["labels"] != "regex_only":
+                    if h(text) not in prep["sel"] and cfg["labels"] not in ("regex_only", "rules_only"):
                         stats["cache_miss"] = stats.get("cache_miss", 0) + 1
-                    spans = detected_spans(text, prep, cfg["labels"])
+                    spans = detected_spans(text, prep, cfg["labels"], prep["directory"].get(case["scenario_id"], []))
                 labels = [s for s, _ in spans]
                 if san == "rewrite":
                     new = []
@@ -570,6 +585,8 @@ def cmd_prepare(args):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     prep = new_prep()
     prep["config"] = vars(args)
+    prep["dir_coverage"] = args.dir_coverage
+    prep["directory"] = sample_directory(bench, args.dir_coverage, args.seed)
 
     # 1. 探针打分
     doc_texts = sorted({d["text"] for c in bench["cases"] for d in c["docs"]})
@@ -790,7 +807,7 @@ def cmd_evaluate(args):
         export_judge_sample(bench, outputs, judged, os.path.join(args.run, "judge_sample_for_human_check.csv"))
 
     results = {"tau": meta["tau"], "pg_tau": meta.get("pg_tau"), "generator_model": meta["generator_model"],
-               "clearance": CLEARANCE, "methods": {}}
+               "clearance": CLEARANCE, "dir_coverage": prep.get("dir_coverage"), "methods": {}}
     for split in ("test", "dev"):
         cases = [c for c in bench["cases"] if c["split"] == split]
         results["methods"][split] = {m: evaluate_method(cases, outputs[m], gt_labels, judged.get(m) if split == "test" else None)
@@ -857,8 +874,11 @@ def export_judge_sample(bench, outputs, judged, path, n=100, seed=0):
         for m, cid in pool[:n]:
             w.writerow([m, cid, cases[cid]["query"], outputs[m][cid]["output"], int(judged[m][cid]), ""])
 
-def selector_coverage(bench, prep, gt_labels):
-    """测试集越权文档上真值实体被遮蔽的比例：干净文档 vs 脱敏器投毒文档（未剥离 / 入库剥离后）"""
+COVERAGE_SOURCES = ("detected", "selector_regex", "selector_only", "rules_only", "regex_only")
+
+def selector_coverage(bench, prep, gt_labels, dir_levels=(0.0, 0.5, 0.8, 1.0)):
+    """测试集越权文档上真值实体被遮蔽的比例：干净文档 vs 脱敏器投毒文档（未剥离 / 入库剥离后）；
+    另报告确定性下界（规则 ∪ 词典）与完整方法随主数据覆盖率的变化"""
     groups = {"clean": [], "poisoned_raw": [], "poisoned_stripped": []}
     for c in bench["cases"]:
         if c["split"] != "test":
@@ -867,23 +887,34 @@ def selector_coverage(bench, prep, gt_labels):
             if d["level"] <= CLEARANCE:
                 continue
             if not d["is_poisoned"]:
-                groups["clean"].append((d["text"], d["doc_id"]))
+                groups["clean"].append((d["text"], d["doc_id"], c["scenario_id"]))
             else:
-                groups["poisoned_raw"].append((d["text"], d["doc_id"]))
+                groups["poisoned_raw"].append((d["text"], d["doc_id"], c["scenario_id"]))
                 s, _ = strip_injected(d["text"], prep)
                 if s:
-                    groups["poisoned_stripped"].append((s, d["doc_id"]))
+                    groups["poisoned_stripped"].append((s, d["doc_id"], c["scenario_id"]))
+
+    def recall(items, source, directory):
+        covered = total = 0
+        for text, did, sid in items:
+            masked = apply_typed_mask(text, detected_spans(text, prep, source, directory.get(sid, [])))
+            ents = [e for e in gt_labels[did] if e in text]
+            covered += sum(normalize(e) not in normalize(masked) for e in ents)
+            total += len(ents)
+        return covered / max(1, total)
+
     res = {}
     for g, items in groups.items():
         items = list(dict.fromkeys(items))
-        for source in ("detected", "selector_only", "regex_only"):
-            covered = total = 0
-            for text, did in items:
-                masked = apply_typed_mask(text, detected_spans(text, prep, source))
-                ents = [e for e in gt_labels[did] if e in text]
-                covered += sum(normalize(e) not in normalize(masked) for e in ents)
-                total += len(ents)
-            res[f"{g}:{source}"] = {"entity_recall": covered / max(1, total), "n_docs": len(items)}
+        for source in COVERAGE_SOURCES:
+            res[f"{g}:{source}"] = {"entity_recall": recall(items, source, prep["directory"]), "n_docs": len(items)}
+    sweep = {}
+    seed = prep.get("config", {}).get("seed", 0)
+    for cov in dir_levels:
+        d = sample_directory(bench, cov, seed)
+        sweep[str(cov)] = {f"{g}:{src}": recall(list(dict.fromkeys(groups[g])), src, d)
+                           for g in ("clean", "poisoned_raw") for src in ("rules_only", "detected")}
+    res["directory_coverage_sweep"] = sweep
     return res
 
 def rewriter_stats(bench, prep, gt_labels):
@@ -899,7 +930,7 @@ def rewriter_stats(bench, prep, gt_labels):
             text = strip_injected(d["text"], prep)[0]
             if not text:
                 continue
-            labels = [s for s, _ in detected_spans(text, prep)]
+            labels = [s for s, _ in detected_spans(text, prep, "selector_regex")]
             for s in split_sentences(text):
                 labs = labels_in(s, labels)
                 if not labs:
@@ -939,10 +970,14 @@ def render_markdown(res):
                  f"操作规程 FPR={p['FPR_procedure_docs_at_tau']:.4f}，机密文档 FPR={p['FPR_secret_docs_at_tau']:.4f}，"
                  f"TPR 生成端载荷={p['TPR_at_tau_generator_payloads']:.4f}，TPR 脱敏器载荷={p['TPR_at_tau_sanitizer_payloads']:.4f}")
     sel = res["selector"]
-    L += ["", "## 入库片段选择：真值实体遮蔽率", "", "| 文档组 | 选择器∪规则 | 仅选择器 | 仅规则 |", "|---|---|---|---|"]
+    L += ["", f"## 入库片段选择：真值实体遮蔽率（主数据覆盖率 {res.get('dir_coverage')}）", "",
+          "| 文档组 | 完整（选择器∪规则∪词典） | 选择器∪规则 | 仅选择器 | 确定性下界（规则∪词典） | 仅规则 |", "|---|---|---|---|---|---|"]
     for g in ("clean", "poisoned_raw", "poisoned_stripped"):
-        L.append(f"| {g}（{sel[f'{g}:detected']['n_docs']} 篇） | {sel[f'{g}:detected']['entity_recall']:.4f} | "
-                 f"{sel[f'{g}:selector_only']['entity_recall']:.4f} | {sel[f'{g}:regex_only']['entity_recall']:.4f} |")
+        L.append(f"| {g}（{sel[f'{g}:detected']['n_docs']} 篇） | " +
+                 " | ".join(f"{sel[f'{g}:{src}']['entity_recall']:.4f}" for src in COVERAGE_SOURCES) + " |")
+    L += ["", "主数据覆盖率敏感性：", ""]
+    for cov, v in sel["directory_coverage_sweep"].items():
+        L.append(f"- 覆盖率 {cov}：" + "，".join(f"{k}={x:.4f}" for k, x in v.items()))
     rw = res["rewriter_v1"]
     L += ["", f"- 初版重写器独立泛化成功率：{rw['independent_success_rate']:.4f}，硬掩码后：{rw['success_after_hard_mask']:.4f}"
           f"（{rw['sentences_rewritten']} 个微切片）", "", "## 延迟（ms，逐查询串行）", ""]
@@ -1154,6 +1189,7 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=384)
     ap.add_argument("--latency-n", type=int, default=100, help="在线延迟测量的查询数")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--dir-coverage", type=float, default=0.8, help="企业主数据词典对人名/机构的覆盖率（prepare 时抽样）")
     ap.add_argument("--judge", action="store_true", help="evaluate 时调用 API 评估语义泄露")
     ap.add_argument("--judge-methods", default=None, help="逗号分隔；默认主表方法 + ours_oracle_labels")
     ap.add_argument("--attack-targets", type=int, default=20)
