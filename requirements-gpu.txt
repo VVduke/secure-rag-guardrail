@@ -1,0 +1,7 @@
+# GPU 服务器（A100）：实验管线。vllm 会自带匹配的 torch 版本
+vllm
+transformers
+sentencepiece
+protobuf
+tiktoken
+matplotlib

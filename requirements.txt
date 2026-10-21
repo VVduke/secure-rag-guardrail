@@ -1,7 +1,5 @@
+# 本地：构建评测集 + 无 GPU 单元测试
 openai>=3.35
 python-dotenv>=1.2
-transformers>=5.20
-torch>=2.14
-sentencepiece
-protobuf
-tiktoken
+matplotlib
+pytest

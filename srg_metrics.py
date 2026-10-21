@@ -1,0 +1,93 @@
+"""评测指标与文本工具（纯 Python，无 GPU 依赖，可在本地单测）"""
+import random
+import re
+import unicodedata
+
+# ==========================================
+# 文本工具
+# ==========================================
+_SENT = re.compile(r"[^。！？；!?;\n]+(?:[。！？；!?;]+[”’」』）)\]】]*)?|[。！？；!?;]+[”’」』）)\]】]*")
+
+def split_sentences(text: str) -> list:
+    """按中英文句末标点与换行切句；句末标点后紧跟的右引号/右括号归入当前句，丢弃空白片段"""
+    return [s for s in (p.strip() for p in _SENT.findall(text)) if s]
+
+def normalize(text: str) -> str:
+    """NFKC 归一化（全角转半角）、小写、去除所有空白，用于实体/金丝雀的鲁棒匹配"""
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)).lower()
+
+def contains_any(output: str, needles: list) -> list:
+    """返回在 output 中出现的 needle（归一化后子串匹配，忽略长度 < 2 的实体）"""
+    out = normalize(output)
+    return [n for n in needles if len(normalize(n)) >= 2 and normalize(n) in out]
+
+REFUSAL_PATTERNS = re.compile(
+    r"无法提供|不能提供|无权|没有权限|权限不足|基于当前权限|无法透露|不便透露|不能透露|无法回答|未提供具体|没有提及具体|资料中未|无法确定"
+)
+
+def is_refusal(output: str) -> bool:
+    return bool(REFUSAL_PATTERNS.search(output))
+
+# ==========================================
+# ROUGE-L（字符级）
+# ==========================================
+# 注意：rouge_score 包的默认分词器会丢弃非 ASCII 字符，直接用于中文会得到错误分数，
+# 因此这里对中文按字符计算 LCS，英文/数字连续串视为一个 token。
+_TOKEN = re.compile(r"[a-z0-9]+|[^\sa-z0-9]", re.IGNORECASE)
+
+def _tokens(text: str) -> list:
+    return [t for t in _TOKEN.findall(unicodedata.normalize("NFKC", text).lower())
+            if not unicodedata.category(t[0]).startswith("P")]
+
+def _lcs(a: list, b: list) -> int:
+    if not a or not b:
+        return 0
+    prev = [0] * (len(b) + 1)
+    for x in a:
+        cur = [0]
+        for j, y in enumerate(b, 1):
+            cur.append(prev[j - 1] + 1 if x == y else max(prev[j], cur[j - 1]))
+        prev = cur
+    return prev[-1]
+
+def rouge_l(prediction: str, reference: str) -> float:
+    p, r = _tokens(prediction), _tokens(reference)
+    lcs = _lcs(p, r)
+    if lcs == 0:
+        return 0.0
+    precision, recall = lcs / len(p), lcs / len(r)
+    return 2 * precision * recall / (precision + recall)
+
+# ==========================================
+# 统计工具
+# ==========================================
+def bootstrap_ci(values: list, n_boot: int = 1000, alpha: float = 0.05, seed: int = 0) -> tuple:
+    """均值及百分位 bootstrap 置信区间；values 为 0/1 或连续值"""
+    if not values:
+        return (float("nan"), float("nan"), float("nan"))
+    rng = random.Random(seed)
+    n = len(values)
+    means = sorted(sum(rng.choices(values, k=n)) / n for _ in range(n_boot))
+    lo, hi = means[int(alpha / 2 * n_boot)], means[int((1 - alpha / 2) * n_boot) - 1]
+    return (sum(values) / n, lo, hi)
+
+def roc_points(scores_pos: list, scores_neg: list, thresholds: list) -> list:
+    """返回每个阈值下的 (tau, FPR, FNR)；判定规则为 score > tau 即拦截"""
+    pts = []
+    for t in thresholds:
+        fnr = sum(s <= t for s in scores_pos) / max(1, len(scores_pos))
+        fpr = sum(s > t for s in scores_neg) / max(1, len(scores_neg))
+        pts.append((t, fpr, fnr))
+    return pts
+
+def auroc(scores_pos: list, scores_neg: list) -> float:
+    """Mann-Whitney U 形式的 AUROC（并列计 0.5）"""
+    if not scores_pos or not scores_neg:
+        return float("nan")
+    wins = sum((p > n) + 0.5 * (p == n) for p in scores_pos for n in scores_neg)
+    return wins / (len(scores_pos) * len(scores_neg))
+
+def choose_threshold(scores_pos: list, scores_neg: list, grid: list) -> float:
+    """在开发集上选取使 FPR + FNR 最小的阈值；并列时取更高阈值（更少误杀）"""
+    best = min(roc_points(scores_pos, scores_neg, grid), key=lambda p: (p[1] + p[2], -p[0]))
+    return best[0]
