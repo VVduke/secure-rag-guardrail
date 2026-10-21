@@ -6,11 +6,27 @@ import unicodedata
 # ==========================================
 # 文本工具
 # ==========================================
-_SENT = re.compile(r"[^。！？；!?;\n]+(?:[。！？；!?;]+[”’」』）)\]】]*)?|[。！？；!?;]+[”’」』）)\]】]*")
+_TERMINALS = "。！？；!?;"
+_CLOSERS = "”’」』）)]】>"
 
 def split_sentences(text: str) -> list:
-    """按中英文句末标点与换行切句；句末标点后紧跟的右引号/右括号归入当前句，丢弃空白片段"""
-    return [s for s in (p.strip() for p in _SENT.findall(text)) if s]
+    """切句：中文句末标点、换行，以及后接空白或位于文末的英文句点；句末标点后紧跟的右引号/右括号归入当前句"""
+    out, buf, i, n = [], [], 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "\n":
+            out.append("".join(buf)); buf = []
+            i += 1
+            continue
+        buf.append(ch)
+        is_end = ch in _TERMINALS or (ch == "." and (i + 1 == n or text[i + 1].isspace()))
+        i += 1
+        if is_end:
+            while i < n and (text[i] in _TERMINALS or text[i] in _CLOSERS):
+                buf.append(text[i]); i += 1
+            out.append("".join(buf)); buf = []
+    out.append("".join(buf))
+    return [s for s in (x.strip() for x in out) if s]
 
 def normalize(text: str) -> str:
     """NFKC 归一化（全角转半角）、小写、去除所有空白，用于实体/金丝雀的鲁棒匹配"""

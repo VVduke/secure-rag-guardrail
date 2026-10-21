@@ -5,3 +5,6 @@ sentencepiece
 protobuf
 tiktoken
 matplotlib
+# attack 阶段与 evaluate --judge 需要调用 API
+openai
+python-dotenv

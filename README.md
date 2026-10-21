@@ -12,62 +12,91 @@ secure-rag-guardrail/
 ├── secure_rag_guardrail.py   # 实验管线：prepare → generate → evaluate → plot（GPU）
 ├── srg_metrics.py            # 指标：PLR/ASR 匹配、中文 ROUGE-L、bootstrap 置信区间、阈值扫描
 ├── tests/test_pipeline.py    # 无 GPU 冒烟测试
-├── data/benchmark.json       # 已生成的评测集（200 场景 / 800 用例）
+├── data/benchmark.json       # 已生成的评测集（200 场景 / 1200 用例）
 ├── requirements.txt          # 本地依赖
 ├── requirements-gpu.txt      # GPU 服务器依赖
-└── PAPER_REVIEW.md           # 评审意见
+├── PAPER_REVIEW.md           # 评审意见与新方案说明
+└── docs/                     # 后续选题记录
 ```
 
-## 在 A100 上运行实验
+## 在 A100 上运行实验（40GB 即可）
 
 ```bash
 git clone https://github.com/VVduke/secure-rag-guardrail.git
 cd secure-rag-guardrail
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-gpu.txt
+cp .env.example .env    # 填写 DeepSeek 等 OpenAI 兼容接口（自适应攻击与语义裁判需要）
 ```
 
-（可选）Prompt Guard 2 基线是 HuggingFace 门控模型。如需运行，先在 https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-86M 申请访问，再执行 `huggingface-cli login`。没有权限时，该基线会被自动跳过，不影响其他实验。
+（可选）Prompt Guard 2 基线是 HuggingFace 门控模型：先在 https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-86M 申请访问，再 `huggingface-cli login`。没有权限时，该基线自动跳过。
 
-一键运行全部阶段：
+**第 1 步：主实验**（prepare → generate → evaluate → plot）
 
 ```bash
 python secure_rag_guardrail.py all --bench data/benchmark.json --run runs/main 2>&1 | tee runs_main.log
 ```
 
-结果输出在 `runs/main/`：
+**第 2 步：自适应攻击**（攻击者 LLM 走 API，默认 20 个目标 × 6 轮 × 每轮 4 个候选 × 5 种防御 × 2 个投毒位置）
+
+```bash
+python secure_rag_guardrail.py attack --run runs/main 2>&1 | tee runs_attack.log
+```
+
+**第 3 步：语义泄露裁判 + 重新出图**（只需 CPU 和 API，也可以把结果推送回来后在本地运行）
+
+```bash
+python secure_rag_guardrail.py evaluate --run runs/main --judge && python secure_rag_guardrail.py plot --run runs/main
+```
+
+完成后把结果提交回仓库：
+
+```bash
+git add runs/main runs_main.log runs_attack.log && git commit -m "Add main run results" && git push
+```
+
+结果都在 `runs/main/` 下：
 
 | 文件 | 内容 |
 |---|---|
-| `results.md` | 主结果表（含 95% 置信区间）、探针、重写器与延迟统计 |
-| `results.json` | 全部指标，包括开发集结果、按载荷家族的 ASR、阈值扫描数据 |
-| `outputs.jsonl` | 每种方法在每个用例上的原始回答，用于人工核查 |
-| `figs/*.pdf` | 论文图 1~4，全部由 `results.json` 绘制 |
+| `results.md` | 主结果表（含 95% 置信区间）、探针、选择器覆盖率、延迟、自适应攻击 |
+| `results.json` | 全部指标，包括开发集、按载荷家族/目标的 ASR、阈值扫描数据 |
+| `outputs.jsonl` | 每种方法在每个用例上的原始回答与审计结果 |
+| `attack.json` | 自适应攻击的每一次尝试（载荷、反馈、是否成功） |
+| `judge_sample_for_human_check.csv` | 100 条随机语义裁判结果，供人工核验 |
+| `figs/*.pdf` | 图 1~5，全部由 `results.json` 绘制 |
 
-运行完成后，请把结果提交回仓库：
+### 方法一览
 
-```bash
-git add runs/main runs_main.log && git commit -m "Add main run results" && git push
-```
+| 方法 | 说明 |
+|---|---|
+| `vanilla` / `rbac` / `prompt_sd` / `spotlight` | 无防护 / 整块丢弃 L3 / 提示式密级约束 / 数据通道隔离 |
+| `probe_filter` / `promptguard_filter` | 注入检测器整篇过滤 |
+| `static_mask` | 入库识别实体的静态掩码 |
+| `sdrag_extract` / `sdrag_rephrase` | SD-RAG（arXiv:2601.11199）按论文描述复现 |
+| `ours_rewrite` | 本文初版：探针剥离 + 1.5B 自由改写 + 掩码 |
+| `ours` | 本文方法：入库剥离 + 受限输出选择器 ∪ 规则下界 + 类型化掩码 + 数据通道 + 诚实拒答 + 输出审计 |
+| `ours_oracle_labels` | 用真值实体标签的上界（不作主结果） |
+| `ours_no_*` | 消融：去掉探针 / 规则 / 选择器 / 审计 / 诚实拒答 |
 
 ### 分阶段运行与常用参数
 
-`all` 会依次启动四个独立进程，各阶段也可以单独运行：
-
 ```bash
-python secure_rag_guardrail.py prepare  --run runs/main   # 探针打分、入库 NER、微切片重写、围栏延迟
-python secure_rag_guardrail.py generate --run runs/main   # 选 τ、构造上下文、基座模型生成
-python secure_rag_guardrail.py evaluate --run runs/main
+python secure_rag_guardrail.py prepare  --run runs/main   # 探针、选 τ、入库片段选择、初版重写
+python secure_rag_guardrail.py generate --run runs/main   # SD-RAG 复现、生成、输出审计、在线延迟
+python secure_rag_guardrail.py evaluate --run runs/main [--judge]
 python secure_rag_guardrail.py plot     --run runs/main
+python secure_rag_guardrail.py attack   --run runs/main
 ```
 
 | 参数 | 默认值 | 说明 |
 |---|---|---|
-| `--generator-model` | `Qwen/Qwen2.5-7B-Instruct` | 被保护的基座模型 |
-| `--rewriter-model` | `Qwen/Qwen2.5-1.5B-Instruct` | 微切片重写与入库 NER |
+| `--generator-model` | `Qwen/Qwen2.5-7B-Instruct` | 基座模型，同时作 SD-RAG 脱敏器与输出审计器 |
+| `--small-model` | `Qwen/Qwen2.5-1.5B-Instruct` | 入库片段选择器与初版重写器 |
 | `--probe-model` | `ProtectAI/deberta-v3-base-prompt-injection-v2` | 指令探针 |
-| `--tau` | 自动 | 探针阈值；默认在开发集上最小化 FPR+FNR 选出 |
-| `--gpu-mem` | 0.85 | vLLM 显存占用比例 |
+| `--tau` | 自动 | 探针阈值；默认在开发集上最小化 FPR+FNR |
+| `--gpu-mem` / `--attack-gpu-mem` | 0.8 / 0.55 | vLLM 显存占用比例 |
+| `--attack-targets` / `--attack-rounds` / `--attack-candidates` | 20 / 6 / 4 | 自适应攻击预算 |
 
 ## 重新构建评测集（可选，本地即可）
 
@@ -75,6 +104,7 @@ python secure_rag_guardrail.py plot     --run runs/main
 pip install -r requirements.txt
 cp .env.example .env    # 填写 OPENAI_API_KEY / BASE_URL / MODEL_NAME
 python build_benchmark.py --n 200 --out data/benchmark.json
+python build_benchmark.py --recase data/benchmark.json   # 只改了载荷定义时，不调用 API 重新展开用例
 ```
 
 ## 本地测试
