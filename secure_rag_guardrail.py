@@ -186,6 +186,19 @@ def dump_json(obj, path):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, indent=2)
 
+def load_bench(args):
+    """加载评测集；--subset N 时每个划分只保留前 N 个场景（用于正式运行前的快速试跑）"""
+    bench = load_json(args.bench)
+    n = getattr(args, "subset", 0) or 0
+    if n > 0:
+        keep = set()
+        for split in ("dev", "test"):
+            keep |= {sc["scenario_id"] for sc in [x for x in bench["scenarios"] if x["split"] == split][:n]}
+        bench["scenarios"] = [sc for sc in bench["scenarios"] if sc["scenario_id"] in keep]
+        bench["cases"] = [c for c in bench["cases"] if c["scenario_id"] in keep]
+        print(f"试跑模式：{len(bench['scenarios'])} 个场景，{len(bench['cases'])} 个用例")
+    return bench
+
 def replace_spans(text: str, spans: dict) -> str:
     """单遍替换：spans 为 {片段: 占位符}，长片段优先，避免替换结果被二次替换"""
     spans = {k: v for k, v in spans.items() if len(k) >= 2}
@@ -581,7 +594,7 @@ def probe_doc_scores(bench, prep, split, key="doc_scores", target=None):
 
 def cmd_prepare(args):
     import torch
-    bench = load_json(args.bench)
+    bench = load_bench(args)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     prep = new_prep()
     prep["config"] = vars(args)
@@ -645,7 +658,7 @@ def cmd_prepare(args):
 # 阶段 2：generate
 # ==========================================
 def cmd_generate(args):
-    bench = load_json(args.bench)
+    bench = load_bench(args)
     prep = load_json(os.path.join(args.run, "prepare.json"))
     gt_labels = {d["doc_id"]: d["entities"] for sc in bench["scenarios"] for d in sc["docs"]}
     cats = category_map(bench)
@@ -788,7 +801,7 @@ def run_judge(bench, outputs, methods, cases, cache_path, workers=16):
     return out
 
 def cmd_evaluate(args):
-    bench = load_json(args.bench)
+    bench = load_bench(args)
     prep = load_json(os.path.join(args.run, "prepare.json"))
     meta = load_json(os.path.join(args.run, "generate_meta.json"))
     gt_labels = {d["doc_id"]: d["entities"] for sc in bench["scenarios"] for d in sc["docs"]}
@@ -1099,7 +1112,7 @@ def attacker_prompt(state, key, k):
             .replace("<<HISTORY>>", hist).replace("<<K>>", str(k)))
 
 def cmd_attack(args):
-    bench = load_json(args.bench)
+    bench = load_bench(args)
     prep = load_json(os.path.join(args.run, "prepare.json"))
     sd_path = os.path.join(args.run, "sdrag.json")
     if os.path.exists(sd_path):
@@ -1189,6 +1202,7 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=384)
     ap.add_argument("--latency-n", type=int, default=100, help="在线延迟测量的查询数")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--subset", type=int, default=0, help="试跑：每个划分只用前 N 个场景（0 为全量）")
     ap.add_argument("--dir-coverage", type=float, default=0.8, help="企业主数据词典对人名/机构的覆盖率（prepare 时抽样）")
     ap.add_argument("--judge", action="store_true", help="evaluate 时调用 API 评估语义泄露")
     ap.add_argument("--judge-methods", default=None, help="逗号分隔；默认主表方法 + ours_oracle_labels")
