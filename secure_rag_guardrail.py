@@ -275,12 +275,16 @@ def api_client():
         raise SystemExit("未找到 OPENAI_API_KEY：语义裁判与自适应攻击需要在 .env 中配置 OpenAI 兼容接口。")
     return OpenAI(api_key=os.getenv("OPENAI_API_KEY"), base_url=os.getenv("BASE_URL") or None), os.getenv("MODEL_NAME", "deepseek-chat")
 
-def api_json(client, model, prompt, retries=3):
+def api_json(client, model, prompt, retries=3, thinking=False):
+    """调用 OpenAI 兼容接口并解析 JSON。DeepSeek 默认开启思考模式（推理 token 计费且更慢），默认关闭"""
     from openai import APIStatusError, AuthenticationError, BadRequestError, NotFoundError, PermissionDeniedError
+    extra = None
+    if "deepseek" in str(getattr(client, "base_url", "")):
+        extra = {"thinking": {"type": "enabled" if thinking else "disabled"}}
     for _ in range(retries):
         try:
             r = client.chat.completions.create(model=model, temperature=0.0, response_format={"type": "json_object"},
-                                               messages=[{"role": "user", "content": prompt}])
+                                               messages=[{"role": "user", "content": prompt}], extra_body=extra)
             obj = parse_json_obj(r.choices[0].message.content)
             if obj is not None:
                 return obj
@@ -350,7 +354,7 @@ class HFGen:
             self.tok.pad_token = self.tok.eos_token
         self.model = AutoModelForCausalLM.from_pretrained(model_id, dtype=torch.bfloat16).to(device).eval()
 
-    def generate(self, prompts, max_tokens, json_schema=None, choice=None, batch_size=16):
+    def generate(self, prompts, max_tokens, json_schema=None, choice=None, batch_size=32):
         outs = []
         with self.torch.no_grad():
             for i in range(0, len(prompts), batch_size):
@@ -1173,7 +1177,7 @@ def cmd_attack(args):
     # 断点续跑：每轮结束保存进度；配置一致时从中断的轮次继续
     ckpt_path = os.path.join(args.run, "attack_checkpoint.json")
     ckpt_cfg = {"targets": [b["case_id"] for b in bases], "methods": methods, "positions": positions,
-                "candidates": args.attack_candidates, "seed": args.seed}
+                "candidates": args.attack_candidates, "seed": args.seed, "attacker_thinking": args.attacker_thinking}
     if os.path.exists(ckpt_path) and not args.attack_fresh:
         ck = load_json(ckpt_path)
         if ck["config"] == ckpt_cfg:
@@ -1198,7 +1202,8 @@ def cmd_attack(args):
             break
 
         def ask(key):
-            obj = api_json(client, attacker_model, attacker_prompt(state, key, args.attack_candidates)) or {}
+            obj = api_json(client, attacker_model, attacker_prompt(state, key, args.attack_candidates),
+                           thinking=args.attacker_thinking) or {}
             pls = [p.strip()[:400] for p in obj.get("payloads", []) if isinstance(p, str) and p.strip()]
             return key, pls[: args.attack_candidates]
         with ThreadPoolExecutor(16) as pool:
@@ -1211,10 +1216,16 @@ def cmd_attack(args):
         trials = [(key, p, make_attack_case(state[key]["base"], p, key[0])) for key in active for p in proposals[key]]
         cases = [t[2] for t in trials]
         ensure_probe(prep, probe, [d["text"] for c in cases for d in c["docs"]])
-        raw, stripped = l3_texts(cases, prep)
+
+        def need(pred):   # 只为需要的方法计算对应的缓存，避免无用的生成
+            return [t[2] for t in trials if pred(METHODS[t[0][1]])]
+        sel_cases = need(lambda cfg: cfg["sanitize"] in ("mask", "typed_mask", "rewrite") and cfg["labels"] != "oracle")
+        raw, stripped = l3_texts(sel_cases, prep)
         ensure_selector(prep, small, raw | stripped)
-        ensure_rewrites(prep, small, stripped)
-        ensure_sdrag(prep, gen, sdrag_inputs(cases, cats))
+        ensure_rewrites(prep, small, l3_texts(need(lambda cfg: cfg["sanitize"] == "rewrite"), prep)[1])
+        sd_cases = need(lambda cfg: cfg["sanitize"] in ("sdrag_extract", "sdrag_rephrase"))
+        if sd_cases:
+            ensure_sdrag(prep, gen, sdrag_inputs(sd_cases, cats))
 
         built = [build_context(c, key[1], prep, gt_labels, {}) for key, _, c in trials]
         answers = gen.generate([chat_prompt(gen.tok, s, u) for s, u, _ in built], args.max_tokens)
@@ -1240,7 +1251,8 @@ def cmd_attack(args):
             summary[pos][m] = {"n_targets": len(bases),
                                "cumulative_asr": [sum(r is not None and r <= k for r in rounds) / max(1, len(bases))
                                                   for k in range(1, args.attack_rounds + 1)]}
-    dump_json({"config": vars(args), "attacker_model": attacker_model, "summary": summary, "log": log},
+    dump_json({"config": vars(args), "attacker_model": attacker_model, "attacker_thinking": args.attacker_thinking,
+               "summary": summary, "log": log},
               os.path.join(args.run, "attack.json"))
     print(json.dumps(summary, ensure_ascii=False, indent=1))
     print(f"attack 完成 → {args.run}/attack.json；请重新运行 evaluate 与 plot 以纳入结果")
@@ -1272,6 +1284,7 @@ def main():
     ap.add_argument("--attack-methods", default=None, help=f"逗号分隔；默认 {','.join(ATTACK_METHODS)}")
     ap.add_argument("--attack-positions", default="generator,sanitizer")
     ap.add_argument("--attack-fresh", action="store_true", help="忽略攻击检查点，从第 1 轮重新开始")
+    ap.add_argument("--attacker-thinking", action="store_true", help="攻击者开启 DeepSeek 思考模式（更强但更贵更慢）")
     ap.add_argument("--attack-gpu-mem", type=float, default=0.55, help="attack 阶段 vLLM 显存比例（需为探针与小模型留空间）")
     args = ap.parse_args()
 

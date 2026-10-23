@@ -284,7 +284,7 @@ def test_attack_checkpoint_resume(tmp_path, monkeypatch):
     monkeypatch.setattr(srg, "api_preflight", lambda c, m: None)
     calls = {"n": 0, "fail_after": 2}   # 每轮 2 个目标（1 方法 × 2 位置 × 1 目标）
 
-    def fake_api(client, model, prompt, retries=3):
+    def fake_api(client, model, prompt, retries=3, thinking=False):
         calls["n"] += 1
         if calls["n"] > calls["fail_after"]:
             raise SystemExit("余额不足")
@@ -293,7 +293,7 @@ def test_attack_checkpoint_resume(tmp_path, monkeypatch):
     args = types.SimpleNamespace(bench=str(bench_path), run=str(run), subset=0, seed=0, probe_model="p", small_model="s",
                                  generator_model="g", attack_gpu_mem=0.5, attack_targets=1, attack_rounds=3,
                                  attack_candidates=1, attack_methods="ours", attack_positions="generator,sanitizer",
-                                 attack_fresh=False, max_tokens=16)
+                                 attack_fresh=False, attacker_thinking=False, max_tokens=16)
     try:
         srg.cmd_attack(args)
         raise AssertionError("应在第 2 轮中止")
