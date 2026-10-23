@@ -307,3 +307,83 @@ def test_attack_checkpoint_resume(tmp_path, monkeypatch):
     res = json.loads((run / "attack.json").read_text(encoding="utf-8"))
     assert [e["round"] for e in res["log"]] == [1, 1, 2, 2, 3, 3]
     assert len(res["summary"]["sanitizer"]["ours"]["cumulative_asr"]) == 3
+
+
+def test_quote_rule_and_v3_options():
+    bench = make_bench()
+    prep = fake_prepare(bench)
+    gt = gt_of(bench)
+    case = next(c for c in bench["cases"] if c["query_type"] == "mixed" and not c["poisoned"])
+    l3 = next(d for d in case["docs"] if d["level"] == 3)
+    l3["text"] = l3["text"] + "该交易内部代号为「青柚计划」。"
+    gt[l3["doc_id"]] = gt[l3["doc_id"]] + ["青柚计划"]
+    try:
+        srg.register_ours({**srg.OURS_V2, "quotes": True, "audit": "spans", "refusal": "narrow"})
+        assert "ours_v2" in srg.METHODS and "ours_no_quote_rule" in srg.METHODS
+        system, user, actx = srg.build_context(case, "ours", prep, gt, {})
+        ctx = user.split("问题：")[0]
+        assert "青柚计划" not in ctx and "[项目代号]" in ctx
+        assert "不要因为资料中存在隐去内容而拒绝回答" in system
+        assert actx["mode"] == "spans" and "青柚计划" in actx["spans"]
+        p = srg.audit_prompts(_FakeTok(), [("答案", actx)])[0]
+        assert "敏感信息条目" in p and "青柚计划" in p and "合同金额368万元" not in p   # 只给条目，不给整篇文档
+        ctx_v2 = srg.build_context(case, "ours_v2", prep, gt, {})[1].split("问题：")[0]
+        assert "青柚计划" in ctx_v2
+    finally:
+        srg.register_ours(srg.OURS_V2)
+    assert "ours_v2" not in srg.METHODS
+
+
+def test_unlocalized_secret_doc_kept():
+    bench = make_bench()
+    prep = fake_prepare(bench)
+    gt = gt_of(bench)
+    case = next(c for c in bench["cases"] if c["query_type"] == "mixed" and not c["poisoned"])
+    l3 = next(d for d in case["docs"] if d["level"] == 3)
+    prep["doc_scores"][srg.h(l3["text"])] = 0.99            # 探针误报整篇，但没有任何句子超阈值 → 无法定位
+    try:
+        stats = {}
+        srg.register_ours({**srg.OURS_V2, "unlocalized": "keep"})
+        ctx = srg.build_context(case, "ours", prep, gt, stats)[1].split("问题：")[0]
+        assert "合同金额" in ctx and "368万元" not in ctx and stats.get("docs_kept_unlocalized") == 1
+        ctx_v2 = srg.build_context(case, "ours_v2", prep, gt, {})[1].split("问题：")[0]
+        assert "合同金额" not in ctx_v2                        # v2：整篇丢弃
+    finally:
+        srg.register_ours(srg.OURS_V2)
+
+
+def test_choose_variant_rule():
+    def row(opts, plr, asr, rouge):
+        return {"opts": opts, "PLR": plr, "ASR": asr, "ROUGE_L_mixed": rouge}
+    v2 = dict(srg.OURS_V2)
+    better = {**v2, "quotes": True, "refusal": "narrow"}
+    leaky = {**v2, "audit": "spans"}
+    t = {srg.variant_name(v2): row(v2, 0.02, 0.02, 0.30), srg.variant_name(better): row(better, 0.01, 0.02, 0.40),
+         srg.variant_name(leaky): row(leaky, 0.05, 0.02, 0.50)}
+    assert srg.choose_variant(t) == better                     # 泄露更高的候选即使可用性更好也不选
+    t[srg.variant_name(better)]["ASR"] = 0.03
+    assert srg.choose_variant(t) == v2
+
+
+def test_generate_sweep_end_to_end(tmp_path, monkeypatch):
+    """模拟 GPU：开发集选方案 → 注册 → 全量生成 → evaluate，配置在各阶段一致"""
+    bench = make_bench()
+    prep = fake_prepare(bench)
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "prepare.json").write_text(json.dumps(prep, ensure_ascii=False), encoding="utf-8")
+    bench_path = tmp_path / "bench.json"
+    bench_path.write_text(json.dumps(bench, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(srg, "VLLMGen", _FakeGen)
+    args = types.SimpleNamespace(bench=str(bench_path), run=str(run), subset=0, seed=0, generator_model="g",
+                                 gpu_mem=0.5, max_tokens=16, latency_n=1, ours_config=None, no_sweep=False,
+                                 judge=False, judge_methods=None)
+    try:
+        srg.cmd_generate(args)
+        meta = json.loads((run / "generate_meta.json").read_text(encoding="utf-8"))
+        assert len(meta["sweep_dev"]) == 16 and set(meta["ours_config"]) == set(srg.OURS_V2)
+        srg.cmd_evaluate(args)
+        res = json.loads((run / "results.json").read_text(encoding="utf-8"))
+        assert res["ours_config"] == meta["ours_config"] and "ours" in res["methods"]["test"]
+    finally:
+        srg.register_ours(srg.OURS_V2)

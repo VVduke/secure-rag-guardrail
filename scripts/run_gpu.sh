@@ -9,7 +9,8 @@
 #   bash run_gpu.sh setkey   # 重新输入 DeepSeek API Key
 #   bash run_gpu.sh attack   # 只重跑自适应攻击（主实验已完成时使用），结束后自动打包
 #
-# 可用环境变量覆盖：WORKDIR（默认数据盘 /root/autodl-tmp，没有则用 $HOME）、RUN（默认 runs/v2）
+# 可用环境变量覆盖：WORKDIR（默认数据盘 /root/autodl-tmp，没有则用 $HOME）、RUN（默认 runs/v2）、
+#   SRC_RUN（从该目录复用 prepare.json 与 sdrag.json，跳过 prepare 阶段，如 SRC_RUN=runs/v2）
 set -eo pipefail
 
 WORKDIR="${WORKDIR:-$([ -d /root/autodl-tmp ] && echo /root/autodl-tmp || echo "$HOME")}"
@@ -89,8 +90,15 @@ setup() {
 experiment() {
     network
     activate
+    if [ -n "${SRC_RUN:-}" ] && [ ! -f "$RUN/prepare.json" ]; then
+        mkdir -p "$RUN" && cp "$SRC_RUN/prepare.json" "$SRC_RUN/sdrag.json" "$RUN/" && say "已从 $SRC_RUN 复用 prepare 结果"
+    fi
     say "主实验 → $RUN"
-    $PY secure_rag_guardrail.py all --run "$RUN" 2>&1 | tee "${TAG}.log"
+    if [ -f "$RUN/prepare.json" ]; then
+        { for st in generate evaluate plot; do $PY secure_rag_guardrail.py "$st" --run "$RUN" || exit 1; done; } 2>&1 | tee "${TAG}.log"
+    else
+        $PY secure_rag_guardrail.py all --run "$RUN" 2>&1 | tee "${TAG}.log"
+    fi
     say "自适应攻击 → $RUN"
     $PY secure_rag_guardrail.py attack --run "$RUN" 2>&1 | tee "${TAG}_attack.log"
     pack
@@ -130,7 +138,7 @@ start() {
     local job="${1:-experiment}"
     command -v tmux >/dev/null 2>&1 || die "未安装 tmux，请先运行：bash $0 setup"
     tmux has-session -t exp 2>/dev/null && die "tmux 会话 exp 已存在（上一次任务仍在或已结束未关闭）。查看：tmux attach -t exp；确认不再需要后关闭：tmux kill-session -t exp"
-    tmux new-session -d -s exp "WORKDIR='$WORKDIR' RUN='$RUN' HF_HOME='$HF_HOME' bash '$SCRIPT_PATH' $job; exec bash"
+    tmux new-session -d -s exp "WORKDIR='$WORKDIR' RUN='$RUN' SRC_RUN='${SRC_RUN:-}' HF_HOME='$HF_HOME' bash '$SCRIPT_PATH' $job; exec bash"
     say "已在后台启动。查看实时输出：tmux attach -t exp（按 Ctrl+B 再按 D 退出查看，任务继续运行）"
     echo "查看进度：bash $SCRIPT_PATH status"
 }
