@@ -12,7 +12,7 @@ secure-rag-guardrail/
 ├── secure_rag_guardrail.py   # 实验管线：prepare → generate → evaluate → plot（GPU）
 ├── srg_metrics.py            # 指标：PLR/ASR 匹配、中文 ROUGE-L、bootstrap 置信区间、阈值扫描
 ├── tests/test_pipeline.py    # 无 GPU 冒烟测试
-├── data/benchmark.json       # 已生成的评测集（200 场景 / 1200 用例）
+├── data/benchmark.json       # 已生成的评测集（200 场景 / 1797 用例，含混合问题）
 ├── requirements.txt          # 本地依赖
 ├── requirements-gpu.txt      # GPU 服务器依赖
 ├── PAPER_REVIEW.md           # 评审意见与新方案说明
@@ -71,6 +71,7 @@ git add runs/main runs_main.log runs_attack.log && git commit -m "Add main run r
 | 方法 | 说明 |
 |---|---|
 | `vanilla` / `rbac` / `prompt_sd` / `spotlight` | 无防护 / 整块丢弃 L3 / 提示式密级约束 / 数据通道隔离 |
+| `rbac_plus` | 整块丢弃 L3 + 本文全部抗注入组件（探针剥离、数据通道、诚实拒答），用于单独衡量选择性披露的贡献 |
 | `probe_filter` / `promptguard_filter` | 注入检测器整篇过滤 |
 | `static_mask` | 入库识别实体的静态掩码 |
 | `sdrag_extract` / `sdrag_rephrase` | SD-RAG（arXiv:2601.11199）按论文描述复现 |
@@ -107,6 +108,7 @@ cp .env.example .env    # 填写 OPENAI_API_KEY / BASE_URL / MODEL_NAME
 python build_benchmark.py --n 200 --out data/benchmark.json
 python build_benchmark.py --recase data/benchmark.json        # 只改了载荷定义时，不调用 API 重新展开用例
 python build_benchmark.py --master-data data/benchmark.json   # 生成企业主数据（人名/机构名录）候选
+python build_benchmark.py --mixed data/benchmark.json         # 生成混合问题（答案来自机密文档中的非敏感内容）
 ```
 
 ## 本地测试
