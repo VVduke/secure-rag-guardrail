@@ -6,7 +6,7 @@
 #   bash run_gpu.sh start    # 在 tmux 后台运行主实验 + 自适应攻击，结束后自动打包
 #   bash run_gpu.sh status   # 查看进度（日志末尾）
 #   bash run_gpu.sh pack     # 手动打包结果
-#   bash run_gpu.sh setkey   # 重新输入 DeepSeek API Key
+#   bash run_gpu.sh setkey   # 重新设置 API（地址 / 模型名 / Key），并试调用验证
 #   bash run_gpu.sh attack   # 只重跑自适应攻击（主实验已完成时使用），结束后自动打包
 #
 # 可用环境变量覆盖：WORKDIR（默认数据盘 /root/autodl-tmp，没有则用 $HOME）、RUN（默认 runs/v2）、
@@ -106,9 +106,13 @@ experiment() {
 
 setkey() {
     cd "$REPO_DIR" || die "未找到 $REPO_DIR，请先运行：bash $0 setup"
-    read -r -s -p "请输入新的 DeepSeek API Key（输入时不显示）：" key; echo
+    read -r -p "API 地址 BASE_URL（直接回车使用 https://api.deepseek.com）：" base
+    base="${base:-https://api.deepseek.com}"
+    read -r -p "模型名 MODEL_NAME（直接回车使用 deepseek-flash）：" model
+    model="${model:-deepseek-flash}"
+    read -r -s -p "API Key（输入时不显示）：" key; echo
     [ -n "$key" ] || die "API Key 不能为空"
-    printf 'OPENAI_API_KEY=%s\nBASE_URL=https://api.deepseek.com\nMODEL_NAME=deepseek-flash\n' "$key" > .env
+    printf 'OPENAI_API_KEY=%s\nBASE_URL=%s\nMODEL_NAME=%s\n' "$key" "$base" "$model" > .env
     chmod 600 .env
     activate
     $PY -c "
