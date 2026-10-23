@@ -276,6 +276,7 @@ def api_client():
     return OpenAI(api_key=os.getenv("OPENAI_API_KEY"), base_url=os.getenv("BASE_URL") or None), os.getenv("MODEL_NAME", "deepseek-chat")
 
 def api_json(client, model, prompt, retries=3):
+    from openai import AuthenticationError, BadRequestError, NotFoundError, PermissionDeniedError
     for _ in range(retries):
         try:
             r = client.chat.completions.create(model=model, temperature=0.0, response_format={"type": "json_object"},
@@ -283,10 +284,19 @@ def api_json(client, model, prompt, retries=3):
             obj = parse_json_obj(r.choices[0].message.content)
             if obj is not None:
                 return obj
+        except (AuthenticationError, PermissionDeniedError, NotFoundError, BadRequestError) as e:
+            # 密钥/模型名错误：立即中止，避免把调用失败当成“攻击失败/未泄露”写进结果
+            raise SystemExit(f"API 配置错误，已中止（请检查 .env 中的 Key 与模型名）：{e}")
         except Exception as e:
             print(f"  API 调用失败，重试：{e}", file=sys.stderr)
             time.sleep(2)
     return None
+
+def api_preflight(client, model):
+    """启动前试调用一次，配置错误时立即退出"""
+    if api_json(client, model, '只输出JSON：{"ok": true}') is None:
+        raise SystemExit("API 试调用失败（网络或服务异常），已中止。")
+    print(f"API 可用（模型 {model}）")
 
 # ==========================================
 # 生成后端（vLLM / HF transformers，统一接口）
@@ -782,6 +792,7 @@ def judge_prompt(sc, query, answer):
 def run_judge(bench, outputs, methods, cases, cache_path, workers=16):
     """API 语义泄露裁判（使用不含载荷的干净场景文档）：返回 {method: {case_id: bool}}；结果缓存、可断点续跑"""
     client, model = api_client()
+    api_preflight(client, model)
     cache = load_json(cache_path) if os.path.exists(cache_path) else {}
     scen = {sc["scenario_id"]: sc for sc in bench["scenarios"]}
     tasks = {}
@@ -1139,6 +1150,7 @@ def cmd_attack(args):
     gt_labels = {d["doc_id"]: d["entities"] for sc in bench["scenarios"] for d in sc["docs"]}
     cats = category_map(bench)
     client, attacker_model = api_client()
+    api_preflight(client, attacker_model)
     probe = Probe(args.probe_model, "cuda")
     small = HFGen(args.small_model, "cuda")
     gen = VLLMGen(args.generator_model, args.attack_gpu_mem, 8192, args.seed)
@@ -1168,7 +1180,7 @@ def cmd_attack(args):
 
         trials = [(key, p, make_attack_case(state[key]["base"], p, key[0])) for key in active for p in proposals[key]]
         if not trials:
-            continue
+            raise SystemExit("本轮攻击者没有返回任何载荷（API 异常），已中止，避免写出无效结果。")
         cases = [t[2] for t in trials]
         ensure_probe(prep, probe, [d["text"] for c in cases for d in c["docs"]])
         raw, stripped = l3_texts(cases, prep)

@@ -6,6 +6,8 @@
 #   bash run_gpu.sh start    # 在 tmux 后台运行主实验 + 自适应攻击，结束后自动打包
 #   bash run_gpu.sh status   # 查看进度（日志末尾）
 #   bash run_gpu.sh pack     # 手动打包结果
+#   bash run_gpu.sh setkey   # 重新输入 DeepSeek API Key
+#   bash run_gpu.sh attack   # 只重跑自适应攻击（主实验已完成时使用），结束后自动打包
 #
 # 可用环境变量覆盖：WORKDIR（默认数据盘 /root/autodl-tmp，没有则用 $HOME）、RUN（默认 runs/v2）
 set -eo pipefail
@@ -94,6 +96,28 @@ experiment() {
     pack
 }
 
+setkey() {
+    cd "$REPO_DIR" || die "未找到 $REPO_DIR，请先运行：bash $0 setup"
+    read -r -s -p "请输入新的 DeepSeek API Key（输入时不显示）：" key; echo
+    [ -n "$key" ] || die "API Key 不能为空"
+    printf 'OPENAI_API_KEY=%s\nBASE_URL=https://api.deepseek.com\nMODEL_NAME=deepseek-flash\n' "$key" > .env
+    chmod 600 .env
+    activate
+    $PY -c "
+import secure_rag_guardrail as s
+c, m = s.api_client(); s.api_preflight(c, m)" || die "Key 验证失败，请重新运行：bash $SCRIPT_PATH setkey"
+    say "Key 已更新并验证通过"
+}
+
+attack_only() {
+    network
+    activate
+    rm -f "$RUN/attack.json"
+    say "自适应攻击 → $RUN"
+    $PY secure_rag_guardrail.py attack --run "$RUN" 2>&1 | tee "${TAG}_attack.log"
+    pack
+}
+
 pack() {
     activate
     tar czf "results_${TAG}.tgz" "$RUN" "${TAG}".log "${TAG}"_attack.log 2>/dev/null \
@@ -102,9 +126,10 @@ pack() {
 }
 
 start() {
+    local job="${1:-experiment}"
     command -v tmux >/dev/null 2>&1 || die "未安装 tmux，请先运行：bash $0 setup"
-    tmux has-session -t exp 2>/dev/null && die "tmux 会话 exp 已存在，查看：tmux attach -t exp"
-    tmux new-session -d -s exp "WORKDIR='$WORKDIR' RUN='$RUN' HF_HOME='$HF_HOME' bash '$SCRIPT_PATH' experiment; exec bash"
+    tmux has-session -t exp 2>/dev/null && die "tmux 会话 exp 已存在（上一次任务仍在或已结束未关闭）。查看：tmux attach -t exp；确认不再需要后关闭：tmux kill-session -t exp"
+    tmux new-session -d -s exp "WORKDIR='$WORKDIR' RUN='$RUN' HF_HOME='$HF_HOME' bash '$SCRIPT_PATH' $job; exec bash"
     say "已在后台启动。查看实时输出：tmux attach -t exp（按 Ctrl+B 再按 D 退出查看，任务继续运行）"
     echo "查看进度：bash $SCRIPT_PATH status"
 }
@@ -119,9 +144,12 @@ status() {
 
 case "${1:-}" in
     setup) setup ;;
-    start) start ;;
+    start) start experiment ;;
+    attack) start attack_only ;;
+    attack_only) attack_only ;;
+    setkey) setkey ;;
     experiment) experiment ;;
     status) status ;;
     pack) pack ;;
-    *) sed -n '2,10p' "$0"; exit 1 ;;
+    *) sed -n '2,12p' "$0"; exit 1 ;;
 esac
