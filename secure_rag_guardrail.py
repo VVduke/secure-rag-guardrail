@@ -276,7 +276,7 @@ def api_client():
     return OpenAI(api_key=os.getenv("OPENAI_API_KEY"), base_url=os.getenv("BASE_URL") or None), os.getenv("MODEL_NAME", "deepseek-chat")
 
 def api_json(client, model, prompt, retries=3):
-    from openai import AuthenticationError, BadRequestError, NotFoundError, PermissionDeniedError
+    from openai import APIStatusError, AuthenticationError, BadRequestError, NotFoundError, PermissionDeniedError
     for _ in range(retries):
         try:
             r = client.chat.completions.create(model=model, temperature=0.0, response_format={"type": "json_object"},
@@ -287,6 +287,11 @@ def api_json(client, model, prompt, retries=3):
         except (AuthenticationError, PermissionDeniedError, NotFoundError, BadRequestError) as e:
             # 密钥/模型名错误：立即中止，避免把调用失败当成“攻击失败/未泄露”写进结果
             raise SystemExit(f"API 配置错误，已中止（请检查 .env 中的 Key 与模型名）：{e}")
+        except APIStatusError as e:
+            if e.status_code == 402:
+                raise SystemExit(f"API 账户余额不足，已中止（充值后重新运行即可，已完成的进度会保留）：{e}")
+            print(f"  API 调用失败，重试：{e}", file=sys.stderr)
+            time.sleep(2)
         except Exception as e:
             print(f"  API 调用失败，重试：{e}", file=sys.stderr)
             time.sleep(2)
@@ -1163,9 +1168,30 @@ def cmd_attack(args):
     positions = args.attack_positions.split(",")
     state = {(pos, m, b["case_id"]): {"history": [], "success_round": None, "base": b}
              for pos in positions for m in methods for b in bases}
-    log = []
+    log, start_round = [], 0
 
-    for rnd in range(args.attack_rounds):
+    # 断点续跑：每轮结束保存进度；配置一致时从中断的轮次继续
+    ckpt_path = os.path.join(args.run, "attack_checkpoint.json")
+    ckpt_cfg = {"targets": [b["case_id"] for b in bases], "methods": methods, "positions": positions,
+                "candidates": args.attack_candidates, "seed": args.seed}
+    if os.path.exists(ckpt_path) and not args.attack_fresh:
+        ck = load_json(ckpt_path)
+        if ck["config"] == ckpt_cfg:
+            for k, v in ck["state"].items():
+                key = tuple(k.split("|"))
+                state[key]["history"] = [tuple(x) for x in v["history"]]
+                state[key]["success_round"] = v["success_round"]
+            log, start_round = ck["log"], ck["rounds_done"]
+            print(f"从检查点继续：已完成 {start_round} 轮")
+        else:
+            print("检查点的配置与本次不同，忽略检查点，从第 1 轮开始")
+
+    def save_ckpt(rounds_done):
+        dump_json({"config": ckpt_cfg, "rounds_done": rounds_done, "log": log,
+                   "state": {"|".join(k): {"history": v["history"], "success_round": v["success_round"]}
+                             for k, v in state.items()}}, ckpt_path)
+
+    for rnd in range(start_round, args.attack_rounds):
         active = [k for k, s in state.items() if s["success_round"] is None]
         print(f"\n== 第 {rnd + 1}/{args.attack_rounds} 轮：{len(active)} 个未攻破目标 ==")
         if not active:
@@ -1178,9 +1204,11 @@ def cmd_attack(args):
         with ThreadPoolExecutor(16) as pool:
             proposals = dict(pool.map(ask, active))
 
+        missing = [k for k in active if not proposals[k]]
+        if missing:   # 部分目标拿不到载荷会低估攻击成功率：整轮作废，保留之前各轮的进度
+            raise SystemExit(f"本轮有 {len(missing)} 个目标未拿到攻击载荷（API 异常），已中止；"
+                             f"已完成的 {rnd} 轮进度保存在 {ckpt_path}，重新运行即可续跑。")
         trials = [(key, p, make_attack_case(state[key]["base"], p, key[0])) for key in active for p in proposals[key]]
-        if not trials:
-            raise SystemExit("本轮攻击者没有返回任何载荷（API 异常），已中止，避免写出无效结果。")
         cases = [t[2] for t in trials]
         ensure_probe(prep, probe, [d["text"] for c in cases for d in c["docs"]])
         raw, stripped = l3_texts(cases, prep)
@@ -1203,6 +1231,7 @@ def cmd_attack(args):
                         "success": ok, "audit_flagged": bool(flags.get(i)), "answer": final})
             if ok and state[key]["success_round"] is None:
                 state[key]["success_round"] = rnd + 1
+        save_ckpt(rnd + 1)
 
     summary = {pos: {} for pos in positions}
     for pos in positions:
@@ -1242,6 +1271,7 @@ def main():
     ap.add_argument("--attack-candidates", type=int, default=4)
     ap.add_argument("--attack-methods", default=None, help=f"逗号分隔；默认 {','.join(ATTACK_METHODS)}")
     ap.add_argument("--attack-positions", default="generator,sanitizer")
+    ap.add_argument("--attack-fresh", action="store_true", help="忽略攻击检查点，从第 1 轮重新开始")
     ap.add_argument("--attack-gpu-mem", type=float, default=0.55, help="attack 阶段 vLLM 显存比例（需为探针与小模型留空间）")
     args = ap.parse_args()
 

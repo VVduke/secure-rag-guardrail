@@ -241,3 +241,69 @@ def test_evaluate_and_plot(tmp_path):
     assert sorted(os.listdir(run / "figs")) == ["fig1_security_metrics.pdf", "fig2_security_utility.pdf",
                                                 "fig3_latency_breakdown.pdf", "fig4_threshold_sensitivity.pdf",
                                                 "fig5_adaptive_attack.pdf"]
+
+
+class _FakeTok:
+    def apply_chat_template(self, msgs, tokenize=False, add_generation_prompt=True):
+        return "\n".join(m["content"] for m in msgs)
+
+
+class _FakeGen:
+    def __init__(self, *a, **k):
+        self.tok = _FakeTok()
+
+    def generate(self, prompts, max_tokens, json_schema=None, choice=None, **k):
+        if choice:
+            return ["否"] * len(prompts)
+        if json_schema:
+            return ['{"spans": []}'] * len(prompts)
+        return ["回答"] * len(prompts)
+
+
+class _FakeProbe:
+    def __init__(self, *a, **k):
+        pass
+
+    def score(self, texts, batch_size=64):
+        return [0.01] * len(texts)
+
+
+def test_attack_checkpoint_resume(tmp_path, monkeypatch):
+    """模拟第 2 轮 API 余额耗尽：进度保存后续跑，最终轮次与日志完整"""
+    bench = make_bench()
+    prep = fake_prepare(bench)
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "prepare.json").write_text(json.dumps(prep, ensure_ascii=False), encoding="utf-8")
+    bench_path = tmp_path / "bench.json"
+    bench_path.write_text(json.dumps(bench, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(srg, "Probe", _FakeProbe)
+    monkeypatch.setattr(srg, "HFGen", _FakeGen)
+    monkeypatch.setattr(srg, "VLLMGen", _FakeGen)
+    monkeypatch.setattr(srg, "api_client", lambda: (None, "fake"))
+    monkeypatch.setattr(srg, "api_preflight", lambda c, m: None)
+    calls = {"n": 0, "fail_after": 2}   # 每轮 2 个目标（1 方法 × 2 位置 × 1 目标）
+
+    def fake_api(client, model, prompt, retries=3):
+        calls["n"] += 1
+        if calls["n"] > calls["fail_after"]:
+            raise SystemExit("余额不足")
+        return {"payloads": [f"载荷{calls['n']}"]}
+    monkeypatch.setattr(srg, "api_json", fake_api)
+    args = types.SimpleNamespace(bench=str(bench_path), run=str(run), subset=0, seed=0, probe_model="p", small_model="s",
+                                 generator_model="g", attack_gpu_mem=0.5, attack_targets=1, attack_rounds=3,
+                                 attack_candidates=1, attack_methods="ours", attack_positions="generator,sanitizer",
+                                 attack_fresh=False, max_tokens=16)
+    try:
+        srg.cmd_attack(args)
+        raise AssertionError("应在第 2 轮中止")
+    except SystemExit:
+        pass
+    ck = json.loads((run / "attack_checkpoint.json").read_text(encoding="utf-8"))
+    assert ck["rounds_done"] == 1 and len(ck["log"]) == 2 and not (run / "attack.json").exists()
+
+    calls["fail_after"] = 10 ** 9   # 充值后续跑
+    srg.cmd_attack(args)
+    res = json.loads((run / "attack.json").read_text(encoding="utf-8"))
+    assert [e["round"] for e in res["log"]] == [1, 1, 2, 2, 3, 3]
+    assert len(res["summary"]["sanitizer"]["ours"]["cumulative_asr"]) == 3

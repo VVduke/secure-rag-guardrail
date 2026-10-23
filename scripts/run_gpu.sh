@@ -113,6 +113,7 @@ attack_only() {
     network
     activate
     rm -f "$RUN/attack.json"
+    [ -f "$RUN/attack_checkpoint.json" ] && say "发现攻击检查点，将从中断的轮次继续（如需从头开始，先删除 $RUN/attack_checkpoint.json）"
     say "自适应攻击 → $RUN"
     $PY secure_rag_guardrail.py attack --run "$RUN" 2>&1 | tee "${TAG}_attack.log"
     pack
