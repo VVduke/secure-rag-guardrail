@@ -382,7 +382,7 @@ def test_generate_sweep_end_to_end(tmp_path, monkeypatch):
     bench_path.write_text(json.dumps(bench, ensure_ascii=False), encoding="utf-8")
     monkeypatch.setattr(srg, "VLLMGen", _FakeGen)
     args = types.SimpleNamespace(bench=str(bench_path), run=str(run), subset=0, seed=0, generator_model="g",
-                                 gpu_mem=0.5, max_tokens=16, latency_n=1, ours_config=None, no_sweep=False,
+                                 gpu_mem=0.5, max_tokens=16, latency_n=1, ours_config=None, no_sweep=False, ours_config_from=None,
                                  judge=False, judge_methods=None)
     try:
         srg.cmd_generate(args)

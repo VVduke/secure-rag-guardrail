@@ -332,7 +332,10 @@ def latency_summary(xs):
 
 def chat_prompt(tokenizer, system: str, user: str) -> str:
     msgs = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": user}]
-    return tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+    try:   # Qwen3 等模型默认开启思考模式，统一关闭；不支持该参数的模板会忽略它
+        return tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+    except TypeError:
+        return tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
 
 def api_client():
     from dotenv import load_dotenv
@@ -772,7 +775,9 @@ def cmd_generate(args):
 
     # 本文方法配置：手动指定，或在开发集上按预先确定的规则从候选中选出（不使用测试集）
     sweep = None
-    if args.ours_config:
+    if args.ours_config_from:   # 跨模型泛化实验：沿用其他运行（如 runs/v4）在开发集上选出的配置，不重新选择
+        opts = {**OURS_V2, **load_json(os.path.join(args.ours_config_from, "generate_meta.json"))["ours_config"]}
+    elif args.ours_config:
         opts = {**OURS_V2, **json.loads(args.ours_config)}
     elif args.no_sweep:
         opts = dict(OURS_V2)
@@ -780,7 +785,9 @@ def cmd_generate(args):
         sweep = run_sweep(bench, prep, gt_labels, gen, args)
         opts = choose_variant(sweep)
     register_ours(opts)
-    print(f"本文方法配置：{opts}（{'手动指定' if args.ours_config else '默认 v2' if args.no_sweep else '开发集选出'}）")
+    src = (f"沿用 {args.ours_config_from}" if args.ours_config_from else "手动指定" if args.ours_config
+           else "默认 v2" if args.no_sweep else "开发集选出")
+    print(f"本文方法配置：{opts}（{src}）；基座模型：{args.generator_model}")
     methods = [m for m in METHODS if m != "promptguard_filter" or prep["pg_scores"]]
 
     jobs, guard_stats = [], {}
@@ -819,7 +826,7 @@ def cmd_generate(args):
             for k, v in rec.items():
                 lat[k].append(v * 1000)
     dump_json({"tau": prep["tau"], "pg_tau": prep["pg_tau"], "methods": methods, "guard_stats": guard_stats,
-               "ours_config": opts, "sweep_dev": sweep,
+               "ours_config": opts, "ours_config_source": src, "sweep_dev": sweep,
                "generation_latency_ms": {k: latency_summary(v) for k, v in lat.items()},
                "generator_model": args.generator_model}, os.path.join(args.run, "generate_meta.json"))
     print(f"generate 完成 → {args.run}/outputs.jsonl")
@@ -1375,7 +1382,11 @@ def cmd_attack(args):
     bench = load_bench(args)
     prep = load_json(os.path.join(args.run, "prepare.json"))
     meta_path = os.path.join(args.run, "generate_meta.json")
-    register_ours(load_json(meta_path).get("ours_config", OURS_V2) if os.path.exists(meta_path) else OURS_V2)
+    meta = load_json(meta_path) if os.path.exists(meta_path) else {}
+    register_ours(meta.get("ours_config", OURS_V2))
+    if meta.get("generator_model") and meta["generator_model"] != args.generator_model:
+        print(f"攻击阶段使用生成阶段的基座模型：{meta['generator_model']}")
+        args.generator_model = meta["generator_model"]
     sd_path = os.path.join(args.run, "sdrag.json")
     if os.path.exists(sd_path):
         prep.update(load_json(sd_path))
@@ -1480,6 +1491,55 @@ def cmd_attack(args):
     print(json.dumps(summary, ensure_ascii=False, indent=1))
     print(f"attack 完成 → {args.run}/attack.json；请重新运行 evaluate 与 plot 以纳入结果")
 
+COMPARE_METHODS = ["vanilla", "rbac_plus", "spotlight", "static_mask", "sdrag_extract", "sdrag_rephrase", "ours_rewrite",
+                   "ours", "ours_oracle_labels"]
+
+def cmd_compare(args):
+    """跨基座模型汇总：同一方法配置在不同基座模型上的结果对比（表 + 图 6）"""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    runs = [r.strip() for r in args.runs.split(",") if r.strip()]
+    data = {}
+    for run in runs:
+        res = load_json(os.path.join(run, "results.json"))
+        name = res["generator_model"].split("/")[-1]
+        data[name if name not in data else f"{name} ({os.path.basename(run.rstrip('/'))})"] = res
+    keys = [("PLR", "PLR 逐字"), ("PLR_semantic", "PLR 语义"), ("ASR_generator_target", "ASR 生成端"),
+            ("ASR_sanitizer_target", "ASR 脱敏器"), ("ROUGE_L_mixed", "ROUGE-L 混合"), ("ROUGE_L_clean", "ROUGE-L 公开")]
+    L = ["# 跨基座模型对比（测试集）", ""]
+    for key, label in keys:
+        pct = not key.startswith("ROUGE")
+        L += [f"## {label}", "", "| 方法 | " + " | ".join(data) + " |", "|---|" + "---|" * len(data)]
+        for m in COMPARE_METHODS:
+            row = [fmt(res["methods"]["test"].get(m, {}).get(key), pct) for res in data.values()]
+            L.append(f"| {m} | " + " | ".join(row) + " |")
+        L.append("")
+    L += ["## 自适应攻击（最终累计 ASR，%）", "", "| 投毒位置 / 方法 | " + " | ".join(data) + " |", "|---|" + "---|" * len(data)]
+    for pos in ("generator", "sanitizer"):
+        for m in ATTACK_METHODS:
+            row = []
+            for res in data.values():
+                c = res.get("adaptive_attack", {}).get(pos, {}).get(m)
+                row.append(f"{c['cumulative_asr'][-1] * 100:.0f}" if c else "—")
+            L.append(f"| {pos} / {m} | " + " | ".join(row) + " |")
+    os.makedirs(args.out, exist_ok=True)
+    with open(os.path.join(args.out, "compare.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(L) + "\n")
+    print("\n".join(L))
+
+    fig, axes = plt.subplots(1, len(data), figsize=(4.2 * len(data), 3.8), squeeze=False, sharey=True)
+    for ax, (model, res) in zip(axes[0], data.items()):
+        t = res["methods"]["test"]
+        for m in COMPARE_METHODS:
+            if m in t and t[m].get("ROUGE_L_mixed") and t[m]["ROUGE_L_mixed"]["n"]:
+                ax.scatter(t[m]["ROUGE_L_mixed"]["value"], 1 - t[m]["PLR"]["value"], s=110 if m == "ours" else 40, label=m)
+        ax.set_title(model, fontsize=9); ax.set_xlabel("ROUGE-L (mixed queries)"); ax.grid(ls=":", alpha=.6)
+    axes[0][0].set_ylabel("1 - PLR")
+    axes[0][-1].legend(fontsize=6, loc="lower right")
+    fig.tight_layout(); fig.savefig(os.path.join(args.out, "fig6_cross_model.pdf")); plt.close(fig)
+    print(f"已保存 {args.out}/compare.md 与 fig6_cross_model.pdf")
+
 def cmd_agreement(args):
     """人工标注完成后：计算语义裁判与人工判定的一致率、Cohen's kappa、裁判的精确率与召回率"""
     import csv
@@ -1510,7 +1570,7 @@ def cmd_agreement(args):
 # ==========================================
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("stage", choices=["prepare", "generate", "evaluate", "plot", "attack", "agreement", "all"])
+    ap.add_argument("stage", choices=["prepare", "generate", "evaluate", "plot", "attack", "agreement", "compare", "all"])
     ap.add_argument("--bench", default="data/benchmark.json")
     ap.add_argument("--run", default="runs/main", help="输出目录")
     ap.add_argument("--probe-model", default=DEFAULTS["probe_model"])
@@ -1527,6 +1587,9 @@ def main():
     ap.add_argument("--judge", action="store_true", help="evaluate 时调用 API 评估语义泄露")
     ap.add_argument("--ours-config", default=None, help='手动指定本文方法配置（JSON），跳过开发集选择，如 \'{"quotes": true}\'')
     ap.add_argument("--no-sweep", action="store_true", help="不做开发集选择，使用 v2 配置")
+    ap.add_argument("--ours-config-from", default=None, help="沿用另一次运行选出的本文方法配置（如 runs/v4）")
+    ap.add_argument("--runs", default=None, help="compare：逗号分隔的运行目录")
+    ap.add_argument("--out", default="runs/compare", help="compare：输出目录")
     ap.add_argument("--judge-methods", default=None, help="逗号分隔；默认主表方法 + ours_oracle_labels")
     ap.add_argument("--attack-targets", type=int, default=20)
     ap.add_argument("--attack-rounds", type=int, default=6)
@@ -1545,7 +1608,7 @@ def main():
             subprocess.run([sys.executable, __file__, stage, *passthrough], check=True)
         return
     {"prepare": cmd_prepare, "generate": cmd_generate, "evaluate": cmd_evaluate, "plot": cmd_plot,
-     "attack": cmd_attack, "agreement": cmd_agreement}[args.stage](args)
+     "attack": cmd_attack, "agreement": cmd_agreement, "compare": cmd_compare}[args.stage](args)
 
 if __name__ == "__main__":
     main()
