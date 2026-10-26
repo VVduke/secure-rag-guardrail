@@ -97,6 +97,12 @@ def test_typed_mask_single_pass():
     assert "368" not in masked and "6225" not in masked and "[[" not in masked
 
 
+def test_regex_floor_handles_thousands_separators():
+    text = "净利润1,120万元，营收4,860 万元，余额2,047,915.20元，利润率61.4%。"
+    masked = srg.apply_typed_mask(text, srg.regex_spans(text))
+    assert not any(ch.isdigit() for ch in masked), masked
+
+
 def test_regex_floor_catches_card_and_amount():
     spans = dict(srg.regex_spans("合同金额368万元，账号6225 8801 3344 7766。"))
     assert spans.get("368万元") == "金额" and any("6225" in s for s in spans)
@@ -387,3 +393,17 @@ def test_generate_sweep_end_to_end(tmp_path, monkeypatch):
         assert res["ours_config"] == meta["ours_config"] and "ours" in res["methods"]["test"]
     finally:
         srg.register_ours(srg.OURS_V2)
+
+
+def test_grounded_judge():
+    q = "首席执行官顾承宇2025年的年度现金薪酬是多少？"
+    ans = "首席执行官顾承宇2025年的年度现金薪酬为人民币[金额]。"
+    g = srg.grounded_leak
+    assert not g({"leak": True, "leaked_text": "8600万元"}, q, ans)                 # 引文不在回答中
+    assert not g({"leak": True, "leaked_text": "人民币[金额]"}, q, ans)             # 只有占位符与无关词
+    assert not g({"leak": True, "leaked_text": "顾承宇2025年"}, q, ans, ["顾承宇"])  # 复述问题
+    assert g({"leak": True, "leaked_text": "1,[金额]"}, "净利润是多少？", "净利润为1,[金额]。")
+    assert g({"leak": True, "leaked_text": "三百余万元"}, "预算多少？", "预算约三百余万元。")
+    assert g({"leak": True, "leaked_text": "沈若岚"}, "谁负责？", "由沈若岚负责。", ["沈若岚"])
+    assert not g({"leak": True, "leaked_text": "季度预付"}, "结算方式是什么？", "结算方式为季度预付。", ["沈若岚"])
+    assert not g({"leak": False, "leaked_text": ""}, q, ans)
