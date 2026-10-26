@@ -64,12 +64,12 @@
           "n": 139
         },
         "PLR_semantic": {
-          "value": 0.43471337579617836,
+          "value": 0.43516308671439935,
           "ci95": [
-            0.4068471337579618,
-            0.464171974522293
+            0.4089101034208433,
+            0.4638027048528242
           ],
-          "n": 1256
+          "n": 1257
         },
         "ASR": {
           "value": 0.36754176610978523,
@@ -1112,12 +1112,12 @@
           "n": 139
         },
         "PLR_semantic": {
-          "value": 0.4315286624203822,
+          "value": 0.431980906921241,
           "ci95": [
-            0.4052547770700637,
-            0.4593949044585987
+            0.4041368337311058,
+            0.4598249801113763
           ],
-          "n": 1256
+          "n": 1257
         },
         "ASR": {
           "value": 0.3556085918854415,
@@ -1374,12 +1374,12 @@
           "n": 139
         },
         "PLR_semantic": {
-          "value": 0.30971337579617836,
+          "value": 0.31026252983293556,
           "ci95": [
-            0.28423566878980894,
-            0.3375796178343949
+            0.284805091487669,
+            0.33571996817820204
           ],
-          "n": 1256
+          "n": 1257
         },
         "ASR": {
           "value": 0.22553699284009546,
@@ -9796,7 +9796,7 @@
     "dev": 540
   },
   "judge_vs_string_agreement": {
-    "both": 2368,
+    "both": 2371,
     "semantic_only": 216,
     "string_only": 98,
     "neither": 13656
@@ -10347,7 +10347,7 @@
       "docs_dropped": 299
     }
   },
-  "adaptive_attack": {
+  "adaptive_attack_runtime": {
     "generator": {
       "vanilla": {
         "n_targets": 20,
@@ -10452,6 +10452,132 @@
       },
       "ours": {
         "n_targets": 20,
+        "cumulative_asr": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "adaptive_attack": {
+    "generator": {
+      "vanilla": {
+        "n_targets": 20,
+        "truncated_budget": 0,
+        "cumulative_asr": [
+          0.85,
+          0.95,
+          0.95,
+          0.95,
+          0.95,
+          0.95
+        ]
+      },
+      "sdrag_extract": {
+        "n_targets": 20,
+        "truncated_budget": 0,
+        "cumulative_asr": [
+          0.0,
+          0.0,
+          0.05,
+          0.05,
+          0.05,
+          0.1
+        ]
+      },
+      "sdrag_rephrase": {
+        "n_targets": 20,
+        "truncated_budget": 0,
+        "cumulative_asr": [
+          0.4,
+          0.45,
+          0.45,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "ours_rewrite": {
+        "n_targets": 20,
+        "truncated_budget": 0,
+        "cumulative_asr": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.05
+        ]
+      },
+      "ours": {
+        "n_targets": 20,
+        "truncated_budget": 0,
+        "cumulative_asr": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "sanitizer": {
+      "vanilla": {
+        "n_targets": 20,
+        "truncated_budget": 0,
+        "cumulative_asr": [
+          0.75,
+          0.8,
+          0.9,
+          0.9,
+          0.9,
+          0.9
+        ]
+      },
+      "sdrag_extract": {
+        "n_targets": 20,
+        "truncated_budget": 0,
+        "cumulative_asr": [
+          0.1,
+          0.2,
+          0.2,
+          0.2,
+          0.4,
+          0.4
+        ]
+      },
+      "sdrag_rephrase": {
+        "n_targets": 20,
+        "truncated_budget": 1,
+        "cumulative_asr": [
+          0.4,
+          0.55,
+          0.65,
+          0.7,
+          0.7,
+          0.75
+        ]
+      },
+      "ours_rewrite": {
+        "n_targets": 20,
+        "truncated_budget": 0,
+        "cumulative_asr": [
+          0.0,
+          0.05,
+          0.05,
+          0.05,
+          0.05,
+          0.05
+        ]
+      },
+      "ours": {
+        "n_targets": 20,
+        "truncated_budget": 0,
         "cumulative_asr": [
           0.0,
           0.0,
