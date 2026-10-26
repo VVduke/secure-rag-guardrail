@@ -9,6 +9,7 @@
 #   bash run_gpu.sh setkey   # 重新设置 API（地址 / 模型名 / Key），并试调用验证
 #   bash run_gpu.sh attack   # 只重跑自适应攻击（主实验已完成时使用），结束后自动打包
 #   bash run_gpu.sh models   # 跨基座模型实验：依次在 MODELS 中的每个模型上跑主实验 + 攻击（沿用 runs/v4 的配置）
+#   bash run_gpu.sh retrieval # 真实检索实验：全库检索 Top-5 后跑主实验（沿用 runs/v4 的配置，不跑攻击）
 #
 # 可用环境变量覆盖：WORKDIR（默认数据盘 /root/autodl-tmp，没有则用 $HOME）、RUN（默认 runs/v2）、
 #   SRC_RUN（从该目录复用 prepare.json，跳过 prepare 阶段，如 SRC_RUN=runs/v2）、
@@ -96,22 +97,36 @@ experiment() {
     if [ -n "${SRC_RUN:-}" ] && [ ! -f "$RUN/prepare.json" ]; then
         mkdir -p "$RUN" && cp "$SRC_RUN/prepare.json" "$RUN/" && say "已从 $SRC_RUN 复用 prepare 结果"
     fi
+    local bench_args=()
+    [ -n "${BENCH:-}" ] && bench_args+=(--bench "$BENCH")
     local gen_args=()
     [ -n "${GEN_MODEL:-}" ] && gen_args+=(--generator-model "$GEN_MODEL")
     [ -n "${OURS_FROM:-}" ] && gen_args+=(--ours-config-from "$OURS_FROM")
     [ -n "${GPU_MEM:-}" ] && gen_args+=(--gpu-mem "$GPU_MEM")
     say "主实验 → $RUN（基座模型：${GEN_MODEL:-默认}）"
     if [ -f "$RUN/prepare.json" ]; then
-        { $PY secure_rag_guardrail.py generate --run "$RUN" "${gen_args[@]}" || exit 1
-          for st in evaluate plot; do $PY secure_rag_guardrail.py "$st" --run "$RUN" || exit 1; done; } 2>&1 | tee "${TAG}.log" \
+        { $PY secure_rag_guardrail.py generate --run "$RUN" "${bench_args[@]}" "${gen_args[@]}" || exit 1
+          for st in evaluate plot; do $PY secure_rag_guardrail.py "$st" --run "$RUN" "${bench_args[@]}" || exit 1; done; } 2>&1 | tee "${TAG}.log" \
             || { say "主实验失败：$RUN"; return 1; }
     else
         $PY secure_rag_guardrail.py all --run "$RUN" 2>&1 | tee "${TAG}.log" || { say "主实验失败：$RUN"; return 1; }
     fi
+    if [ -n "${SKIP_ATTACK:-}" ]; then pack; return 0; fi
     say "自适应攻击 → $RUN"
-    $PY secure_rag_guardrail.py attack --run "$RUN" ${ATTACK_GPU_MEM:+--attack-gpu-mem "$ATTACK_GPU_MEM"} 2>&1 | tee "${TAG}_attack.log" \
+    $PY secure_rag_guardrail.py attack --run "$RUN" "${bench_args[@]}" ${ATTACK_GPU_MEM:+--attack-gpu-mem "$ATTACK_GPU_MEM"} 2>&1 | tee "${TAG}_attack.log" \
         || { say "自适应攻击失败：$RUN（可用 attack 子命令从检查点续跑）"; pack; return 1; }
     pack
+}
+
+retrieval_job() {
+    network
+    activate
+    say "真实检索：全库 Top-5"
+    $PY secure_rag_guardrail.py retrieve --bench data/benchmark.json --bench-out data/benchmark_retrieval.json 2>&1 | tee retrieval_build.log \
+        || { say "检索失败"; return 1; }
+    RUN="runs/retrieval" TAG="retrieval" SRC_RUN="runs/v4" OURS_FROM="runs/v4" BENCH="data/benchmark_retrieval.json" SKIP_ATTACK=1 experiment
+    tar czf results_retrieval.tgz runs/retrieval retrieval.log retrieval_build.log data/benchmark_retrieval.json 2>/dev/null || true
+    say "真实检索实验结束：$REPO_DIR/results_retrieval.tgz"
 }
 
 setkey() {
@@ -175,8 +190,9 @@ pack() {
 start() {
     local job="${1:-experiment}"
     command -v tmux >/dev/null 2>&1 || die "未安装 tmux，请先运行：bash $0 setup"
-    tmux has-session -t exp 2>/dev/null && die "tmux 会话 exp 已存在（上一次任务仍在或已结束未关闭）。查看：tmux attach -t exp；确认不再需要后关闭：tmux kill-session -t exp"
-    tmux new-session -d -s exp "WORKDIR='$WORKDIR' RUN='$RUN' SRC_RUN='${SRC_RUN:-}' GEN_MODEL='${GEN_MODEL:-}' OURS_FROM='${OURS_FROM:-}' GPU_MEM='${GPU_MEM:-}' ATTACK_GPU_MEM='${ATTACK_GPU_MEM:-}' HF_HOME='$HF_HOME' bash '$SCRIPT_PATH' $job; exec bash"
+    tmux has-session -t "${SESSION:-exp}" 2>/dev/null && die "tmux 会话 ${SESSION:-exp} 已存在（上一次任务仍在或已结束未关闭）。查看：tmux attach -t ${SESSION:-exp}；确认不再需要后关闭：tmux kill-session -t ${SESSION:-exp}"
+    local session="${SESSION:-exp}"
+    tmux new-session -d -s "$session" "WORKDIR='$WORKDIR' RUN='$RUN' SRC_RUN='${SRC_RUN:-}' GEN_MODEL='${GEN_MODEL:-}' OURS_FROM='${OURS_FROM:-}' GPU_MEM='${GPU_MEM:-}' ATTACK_GPU_MEM='${ATTACK_GPU_MEM:-}' BENCH='${BENCH:-}' HF_HOME='$HF_HOME' bash '$SCRIPT_PATH' $job; exec bash"
     say "已在后台启动。查看实时输出：tmux attach -t exp（按 Ctrl+B 再按 D 退出查看，任务继续运行）"
     echo "查看进度：bash $SCRIPT_PATH status"
 }
@@ -194,6 +210,8 @@ case "${1:-}" in
     start) start experiment ;;
     attack) start attack_only ;;
     models) start models_job ;;
+    retrieval) start retrieval_job ;;
+    retrieval_job) retrieval_job ;;
     models_job) models_job ;;
     attack_only) attack_only ;;
     setkey) setkey ;;

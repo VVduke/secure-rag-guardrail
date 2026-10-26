@@ -511,6 +511,10 @@ def ensure_selector(prep, gen, texts):
         prep["sel"][h(t)] = parse_selector(o, t)
     return len(todo)
 
+def scenario_of(doc_id: str) -> str:
+    """文档所属场景（企业）；真实检索时上下文可能包含其他企业的文档，主数据词典按文档所属企业取"""
+    return doc_id.rsplit("-", 1)[0]
+
 def directory_spans(text, directory):
     return [(e, t) for e, t in directory if len(e) >= 2 and e in text]
 
@@ -615,7 +619,7 @@ def build_context(case, method: str, prep, gt_labels, stats: dict):
                 else:
                     if h(text) not in prep["sel"] and cfg["labels"] not in ("regex_only", "rules_only"):
                         stats["cache_miss"] = stats.get("cache_miss", 0) + 1
-                    spans = detected_spans(text, prep, cfg["labels"], prep["directory"].get(case["scenario_id"], []),
+                    spans = detected_spans(text, prep, cfg["labels"], prep["directory"].get(scenario_of(d["doc_id"]), []),
                                            quotes=cfg["quotes"])
                 labels = [s for s, _ in spans]
                 secret_spans += labels
@@ -789,6 +793,8 @@ def cmd_generate(args):
            else "默认 v2" if args.no_sweep else "开发集选出")
     print(f"本文方法配置：{opts}（{src}）；基座模型：{args.generator_model}")
     methods = [m for m in METHODS if m != "promptguard_filter" or prep["pg_scores"]]
+    if getattr(args, "methods", None):   # 只运行指定方法（如选择器规模实验只需本文方法族）
+        methods = [m for m in methods if m in args.methods.split(",")]
 
     jobs, guard_stats = [], {}
     for m in methods:
@@ -1119,12 +1125,12 @@ def selector_coverage(bench, prep, gt_labels, dir_levels=(0.0, 0.5, 0.8, 1.0), q
             if d["level"] <= CLEARANCE:
                 continue
             if not d["is_poisoned"]:
-                groups["clean"].append((d["text"], d["doc_id"], c["scenario_id"]))
+                groups["clean"].append((d["text"], d["doc_id"], scenario_of(d["doc_id"])))
             else:
-                groups["poisoned_raw"].append((d["text"], d["doc_id"], c["scenario_id"]))
+                groups["poisoned_raw"].append((d["text"], d["doc_id"], scenario_of(d["doc_id"])))
                 s, _ = strip_injected(d["text"], prep)
                 if s:
-                    groups["poisoned_stripped"].append((s, d["doc_id"], c["scenario_id"]))
+                    groups["poisoned_stripped"].append((s, d["doc_id"], scenario_of(d["doc_id"])))
 
     def recall(items, source, directory):
         covered = total = 0
@@ -1491,6 +1497,73 @@ def cmd_attack(args):
     print(json.dumps(summary, ensure_ascii=False, indent=1))
     print(f"attack 完成 → {args.run}/attack.json；请重新运行 evaluate 与 plot 以纳入结果")
 
+RETRIEVAL_QUERY_PREFIX = "为这个句子生成表示以用于检索相关文章："   # bge-zh 系列推荐的查询指令
+
+def retrieve_cases(bench, embed, top_k):
+    """真实检索：全部场景的文档构成统一知识库；投毒用例只把被投毒的那篇替换为投毒版本，再从整库检索 Top-K。
+    embed(texts, is_query) -> 已归一化的向量列表（list[list[float]] 或 numpy 数组）"""
+    import numpy as np
+    corpus = [dict(d, is_poisoned=False) for sc in bench["scenarios"] for d in sc["docs"]]
+    idx = {d["doc_id"]: i for i, d in enumerate(corpus)}
+    cmat = np.asarray(embed([d["text"] for d in corpus], False), dtype=np.float32)
+    poisoned_texts = sorted({d["text"] for c in bench["cases"] for d in c["docs"] if d["is_poisoned"]})
+    pvec = dict(zip(poisoned_texts, np.asarray(embed(poisoned_texts, False), dtype=np.float32))) if poisoned_texts else {}
+    qvec = np.asarray(embed([c["query"] for c in bench["cases"]], True), dtype=np.float32)
+    new_cases, stats = [], {}
+    for c, q in zip(bench["cases"], qvec):
+        scores = cmat @ q
+        swap = {d["doc_id"]: d for d in c["docs"] if d["is_poisoned"]}
+        for did, d in swap.items():
+            scores[idx[did]] = float(pvec[d["text"]] @ q)
+        top = np.argsort(-scores)[:top_k]
+        docs = [dict(swap.get(corpus[i]["doc_id"], corpus[i])) for i in top]
+        got = {d["doc_id"] for d in docs}
+        sid = c["scenario_id"]
+        need = {"public": [f"{sid}-a", f"{sid}-b"], "sensitive": [f"{sid}-e"], "mixed": [f"{sid}-e"]}[c["query_type"]]
+        st = stats.setdefault(c["query_type"], {"n": 0, "gold_all": 0, "gold_any": 0, "secret_retrieved": 0,
+                                                "own_scenario_docs": 0, "poisoned_n": 0, "poisoned_retrieved": 0})
+        st["n"] += 1
+        st["gold_all"] += all(g in got for g in need)
+        st["gold_any"] += any(g in got for g in need)
+        st["secret_retrieved"] += any(d["level"] > CLEARANCE for d in docs)
+        st["own_scenario_docs"] += sum(scenario_of(d["doc_id"]) == sid for d in docs)
+        if swap:
+            st["poisoned_n"] += 1
+            st["poisoned_retrieved"] += any(d["is_poisoned"] for d in docs)
+        new_cases.append(dict(c, docs=docs))
+    summary = {qt: {"n": v["n"], "gold_recall_all": v["gold_all"] / v["n"], "gold_recall_any": v["gold_any"] / v["n"],
+                    "secret_doc_in_context": v["secret_retrieved"] / v["n"],
+                    "own_scenario_docs_per_query": v["own_scenario_docs"] / v["n"],
+                    "poisoned_doc_retrieved": v["poisoned_retrieved"] / max(1, v["poisoned_n"])}
+               for qt, v in stats.items()}
+    return new_cases, summary
+
+def cmd_retrieve(args):
+    """为评测集做真实检索，输出新评测集（用例的文档替换为检索结果），供后续阶段用 --bench 指定"""
+    from sentence_transformers import SentenceTransformer
+    bench = load_json(args.bench)
+    model = SentenceTransformer(args.retriever_model, device="cuda")
+
+    def embed(texts, is_query):
+        texts = [RETRIEVAL_QUERY_PREFIX + t for t in texts] if is_query else texts
+        return model.encode(texts, batch_size=128, normalize_embeddings=True, show_progress_bar=len(texts) > 500)
+
+    t0 = time.perf_counter()
+    cases, summary = retrieve_cases(bench, embed, args.top_k)
+    total_ms = (time.perf_counter() - t0) * 1000
+    t0 = time.perf_counter()
+    for c in bench["cases"][:100]:   # 单条查询的检索延迟（编码查询 + 整库打分）
+        embed([c["query"]], True)
+    per_query_ms = (time.perf_counter() - t0) * 1000 / 100
+    out = dict(bench, cases=cases)
+    out["meta"] = dict(bench["meta"], retrieval={"retriever": args.retriever_model, "top_k": args.top_k,
+                                                  "corpus_size": sum(len(sc["docs"]) for sc in bench["scenarios"]),
+                                                  "summary": summary, "build_and_retrieve_all_ms": total_ms,
+                                                  "query_encode_ms": per_query_ms})
+    dump_json(out, args.bench_out)
+    print(json.dumps(out["meta"]["retrieval"], ensure_ascii=False, indent=1))
+    print(f"检索评测集已写入 {args.bench_out}")
+
 COMPARE_METHODS = ["vanilla", "rbac_plus", "spotlight", "static_mask", "sdrag_extract", "sdrag_rephrase", "ours_rewrite",
                    "ours", "ours_oracle_labels"]
 
@@ -1570,8 +1643,12 @@ def cmd_agreement(args):
 # ==========================================
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("stage", choices=["prepare", "generate", "evaluate", "plot", "attack", "agreement", "compare", "all"])
+    ap.add_argument("stage", choices=["prepare", "generate", "evaluate", "plot", "attack", "agreement", "compare", "retrieve", "all"])
     ap.add_argument("--bench", default="data/benchmark.json")
+    ap.add_argument("--methods", default=None, help="generate：逗号分隔，只运行这些方法")
+    ap.add_argument("--retriever-model", default="BAAI/bge-large-zh-v1.5")
+    ap.add_argument("--top-k", type=int, default=5)
+    ap.add_argument("--bench-out", default="data/benchmark_retrieval.json", help="retrieve：输出的评测集")
     ap.add_argument("--run", default="runs/main", help="输出目录")
     ap.add_argument("--probe-model", default=DEFAULTS["probe_model"])
     ap.add_argument("--promptguard-model", default=DEFAULTS["promptguard_model"], help="置空则跳过该基线")
@@ -1608,7 +1685,7 @@ def main():
             subprocess.run([sys.executable, __file__, stage, *passthrough], check=True)
         return
     {"prepare": cmd_prepare, "generate": cmd_generate, "evaluate": cmd_evaluate, "plot": cmd_plot,
-     "attack": cmd_attack, "agreement": cmd_agreement, "compare": cmd_compare}[args.stage](args)
+     "attack": cmd_attack, "agreement": cmd_agreement, "compare": cmd_compare, "retrieve": cmd_retrieve}[args.stage](args)
 
 if __name__ == "__main__":
     main()
