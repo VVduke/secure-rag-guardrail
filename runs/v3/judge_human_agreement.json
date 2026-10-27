@@ -1,0 +1,19 @@
+{
+  "annotators": {
+    "annotator1_v3sample.xlsx": {
+      "n": 100,
+      "agreement": 0.75,
+      "cohen_kappa": 0.5,
+      "tp": 25,
+      "fp": 25,
+      "fn": 0,
+      "tn": 50,
+      "judge_precision": 0.5,
+      "judge_recall": 1.0,
+      "human_positive_rate": 0.25,
+      "unmatched": 0
+    }
+  },
+  "inter_annotator": {},
+  "note": "分层抽样（裁判判为泄露/未泄露各半）；精确率、召回率按样本计算"
+}

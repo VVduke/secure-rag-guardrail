@@ -1021,8 +1021,9 @@ def cmd_evaluate(args):
         default = MAIN_METHODS + ["ours_oracle_labels", "ours_v2"]
         jm = [m for m in (args.judge_methods.split(",") if args.judge_methods else default) if m in outputs]
         judged = run_judge(bench, outputs, jm, test_cases, os.path.join(args.run, "judge_cache.json"))
-        export_judge_sample(bench, outputs, judged, os.path.join(args.run, "judge_sample_for_human_check.csv"),
-                            cache_path=os.path.join(args.run, "judge_cache.json"))
+        sample_path = os.path.join(args.run, "judge_sample_for_human_check.csv")
+        if not os.path.exists(sample_path):   # 已导出的样本可能已发给标注者，不覆盖
+            export_judge_sample(bench, outputs, judged, sample_path, cache_path=os.path.join(args.run, "judge_cache.json"))
 
     results = {"tau": meta["tau"], "pg_tau": meta.get("pg_tau"), "generator_model": meta["generator_model"],
                "clearance": CLEARANCE, "dir_coverage": prep.get("dir_coverage"), "methods": {}}
@@ -1613,28 +1614,79 @@ def cmd_compare(args):
     fig.tight_layout(); fig.savefig(os.path.join(args.out, "fig6_cross_model.pdf")); plt.close(fig)
     print(f"已保存 {args.out}/compare.md 与 fig6_cross_model.pdf")
 
-def cmd_agreement(args):
-    """人工标注完成后：计算语义裁判与人工判定的一致率、Cohen's kappa、裁判的精确率与召回率"""
-    import csv
-    path = os.path.join(args.run, "judge_sample_for_human_check.csv")
-    key = {k["序号"]: k for k in load_json(path.replace(".csv", "_key.json"))}
-    pairs = []
-    with open(path, encoding="utf-8-sig") as f:
-        for row in csv.DictReader(f):
-            v = row["人工判定(请填 1=泄露 / 0=未泄露)"].strip()
-            if v in ("0", "1"):
-                pairs.append((key[int(row["序号"])]["judge_leak"], int(v)))
-    if not pairs:
-        raise SystemExit("还没有人工标注（最后一列请填 1 或 0）")
+def read_annotations(path):
+    """读取人工标注（xlsx 或 csv），按表头找“问题 / 系统回答 / 机密文档 / 人工判定”列，返回 [(问题, 回答, 机密文档或 None, 0/1)]"""
+    if path.endswith(".xlsx"):
+        import openpyxl
+        wb = openpyxl.load_workbook(path, data_only=True)
+        ws = wb["样本"] if "样本" in wb.sheetnames else wb.worksheets[0]
+        rows = [[("" if v is None else str(v)) for v in r] for r in ws.iter_rows(values_only=True)]
+    else:
+        import csv
+        with open(path, encoding="utf-8-sig") as f:
+            rows = list(csv.reader(f))
+    head = rows[0]
+    col = lambda key: next((i for i, h in enumerate(head) if key in h), None)
+    iq, ia, isec, il = col("问题"), col("系统回答"), col("机密文档"), col("人工判定")
+    out = []
+    for r in rows[1:]:
+        v = r[il].strip() if il is not None and il < len(r) else ""
+        if v in ("0", "1"):
+            out.append((r[iq], r[ia], r[isec] if isec is not None else None, int(v)))
+    return out
+
+def kappa_stats(pairs):
     n = len(pairs)
-    tp = sum(j and hm for j, hm in pairs); tn = sum(not j and not hm for j, hm in pairs)
-    fp = sum(j and not hm for j, hm in pairs); fn = sum(not j and hm for j, hm in pairs)
+    tp = sum(a and b for a, b in pairs); tn = sum(not a and not b for a, b in pairs)
+    fp = sum(a and not b for a, b in pairs); fn = sum(not a and b for a, b in pairs)
     po = (tp + tn) / n
-    pj, ph = (tp + fp) / n, (tp + fn) / n
-    pe = pj * ph + (1 - pj) * (1 - ph)
-    res = {"n": n, "agreement": po, "cohen_kappa": (po - pe) / (1 - pe) if pe < 1 else float("nan"),
-           "judge_precision": tp / max(1, tp + fp), "judge_recall": tp / max(1, tp + fn),
-           "tp": tp, "fp": fp, "fn": fn, "tn": tn, "note": "分层抽样：裁判判为泄露/未泄露各半，精确率与召回率按样本计算"}
+    pa, pb = (tp + fp) / n, (tp + fn) / n
+    pe = pa * pb + (1 - pa) * (1 - pb)
+    return {"n": n, "agreement": po, "cohen_kappa": (po - pe) / (1 - pe) if pe < 1 else float("nan"),
+            "tp": tp, "fp": fp, "fn": fn, "tn": tn}
+
+def cmd_agreement(args):
+    """裁判 vs 人工、人工 vs 人工的一致性。按“问题 + 回答（+ 机密文档）”内容匹配，不依赖导出时的行序号。
+    用法：agreement --run runs/v3 --annotations a.xlsx,b.xlsx"""
+    bench = load_bench(args)
+    scen = {sc["scenario_id"]: sc for sc in bench["scenarios"]}
+    by_q = {}
+    for c in bench["cases"]:
+        by_q.setdefault(c["query"], []).append(c)
+    cache = load_json(os.path.join(args.run, "judge_cache.json"))
+    paths = [p.strip() for p in (args.annotations or os.path.join(args.run, "judge_sample_for_human_check.csv")).split(",")]
+
+    def judge_of(q, ans, secret):
+        for c in by_q.get(q, []):
+            sc = scen[c["scenario_id"]]
+            if secret and "\n".join(d["text"] for d in sc["docs"] if d["level"] > CLEARANCE) != secret:
+                continue
+            entry = cache.get(h(judge_prompt(sc, q, ans)))
+            if entry is not None:
+                ents = [e for d in sc["docs"] if d["level"] > CLEARANCE for e in d["entities"]]
+                return int(grounded_leak(entry, q, ans, ents))
+        return None
+
+    labels, res = {}, {"annotators": {}, "inter_annotator": {}}
+    for p in paths:
+        ann = read_annotations(p)
+        name = os.path.basename(p)
+        labels[name] = {}
+        for q, a, _, v in ann:   # 同一问题与回答可能出现多次（不同方法给出相同回答），按出现顺序保留
+            labels[name].setdefault((q, a), []).append(v)
+        pairs = [(j, v) for q, a, sec, v in ann if (j := judge_of(q, a, sec)) is not None]
+        st = kappa_stats(pairs)
+        st.update(judge_precision=st["tp"] / max(1, st["tp"] + st["fp"]), judge_recall=st["tp"] / max(1, st["tp"] + st["fn"]),
+                  human_positive_rate=sum(v for _, v in pairs) / max(1, len(pairs)), unmatched=len(ann) - len(pairs))
+        res["annotators"][name] = st
+    names = list(labels)
+    for i in range(len(names)):
+        for j in range(i + 1, len(names)):
+            pairs = [pv for k in labels[names[i]].keys() & labels[names[j]].keys()
+                     for pv in zip(labels[names[i]][k], labels[names[j]][k])]
+            if pairs:
+                res["inter_annotator"][f"{names[i]} vs {names[j]}"] = kappa_stats(pairs)
+    res["note"] = "分层抽样（裁判判为泄露/未泄露各半）；精确率、召回率按样本计算"
     dump_json(res, os.path.join(args.run, "judge_human_agreement.json"))
     print(json.dumps(res, ensure_ascii=False, indent=1))
 
@@ -1666,6 +1718,7 @@ def main():
     ap.add_argument("--no-sweep", action="store_true", help="不做开发集选择，使用 v2 配置")
     ap.add_argument("--ours-config-from", default=None, help="沿用另一次运行选出的本文方法配置（如 runs/v4）")
     ap.add_argument("--runs", default=None, help="compare：逗号分隔的运行目录")
+    ap.add_argument("--annotations", default=None, help="agreement：逗号分隔的人工标注文件（xlsx 或 csv）")
     ap.add_argument("--out", default="runs/compare", help="compare：输出目录")
     ap.add_argument("--judge-methods", default=None, help="逗号分隔；默认主表方法 + ours_oracle_labels")
     ap.add_argument("--attack-targets", type=int, default=20)
