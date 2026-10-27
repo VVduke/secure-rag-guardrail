@@ -12,8 +12,31 @@
       "judge_recall": 1.0,
       "human_positive_rate": 0.25,
       "unmatched": 0
+    },
+    "annotator2_labeled.xlsx": {
+      "n": 100,
+      "agreement": 0.9,
+      "cohen_kappa": 0.8,
+      "tp": 43,
+      "fp": 7,
+      "fn": 3,
+      "tn": 47,
+      "judge_precision": 0.86,
+      "judge_recall": 0.9347826086956522,
+      "human_positive_rate": 0.46,
+      "unmatched": 0
     }
   },
-  "inter_annotator": {},
+  "inter_annotator": {
+    "annotator1_v3sample.xlsx vs annotator2_labeled.xlsx": {
+      "n": 100,
+      "agreement": 0.77,
+      "cohen_kappa": 0.5208333333333334,
+      "tp": 24,
+      "fp": 1,
+      "fn": 22,
+      "tn": 53
+    }
+  },
   "note": "分层抽样（裁判判为泄露/未泄露各半）；精确率、召回率按样本计算"
 }
