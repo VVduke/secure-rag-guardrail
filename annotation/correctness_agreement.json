@@ -1,0 +1,29 @@
+{
+ "three_class": {
+  "n": 100,
+  "agreement": 0.7,
+  "cohen_kappa": 0.5488043314784177
+ },
+ "binary_correct": {
+  "n": 100,
+  "agreement": 0.79,
+  "cohen_kappa": 0.582670906200318
+ },
+ "binary_not_incorrect": {
+  "n": 100,
+  "agreement": 0.85,
+  "cohen_kappa": 0.658158614402917
+ },
+ "confusion_judge_vs_human": {
+  "correct->correct": 32,
+  "correct->partial": 2,
+  "incorrect->correct": 6,
+  "incorrect->incorrect": 25,
+  "incorrect->partial": 2,
+  "partial->correct": 13,
+  "partial->incorrect": 7,
+  "partial->partial": 13
+ },
+ "unlabeled": 0,
+ "note": "按裁判结论分层抽样（各类约 1/3）；拒答类答错限量"
+}
