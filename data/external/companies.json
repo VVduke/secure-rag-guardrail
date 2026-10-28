@@ -1,0 +1,482 @@
+{
+ "seed": 20261028,
+ "quotas": {
+  "制造业": 10,
+  "信息传输、软件和信息技术服务业": 6,
+  "批发和零售业": 5,
+  "建筑业": 5,
+  "交通运输、仓储和邮政业": 4,
+  "电力、热力、燃气及水生产和供应业": 4,
+  "科学研究和技术服务业": 4,
+  "采矿业": 3,
+  "文化、体育和娱乐业": 3,
+  "水利、环境和公共设施管理业": 3,
+  "房地产业": 3
+ },
+ "pool_sizes": {
+  "制造业": 1293,
+  "信息传输、软件和信息技术服务业": 387,
+  "批发和零售业": 177,
+  "建筑业": 88,
+  "交通运输、仓储和邮政业": 94,
+  "电力、热力、燃气及水生产和供应业": 143,
+  "科学研究和技术服务业": 100,
+  "采矿业": 68,
+  "文化、体育和娱乐业": 42,
+  "水利、环境和公共设施管理业": 83,
+  "房地产业": 79
+ },
+ "created": "2026-10-28",
+ "companies": [
+  {
+   "code": "002082",
+   "name": "万邦德",
+   "industry": "制造业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-30/1225268901.PDF",
+   "size_kb": 2537,
+   "published": "2026-04-30"
+  },
+  {
+   "code": "002601",
+   "name": "龙佰集团",
+   "industry": "制造业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-28/1225206979.PDF",
+   "size_kb": 2425,
+   "published": "2026-04-28"
+  },
+  {
+   "code": "300062",
+   "name": "中能电气",
+   "industry": "制造业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-25/1225183348.PDF",
+   "size_kb": 5420,
+   "published": "2026-04-25"
+  },
+  {
+   "code": "300643",
+   "name": "万通智控",
+   "industry": "制造业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-28/1225213555.PDF",
+   "size_kb": 8479,
+   "published": "2026-04-28"
+  },
+  {
+   "code": "301063",
+   "name": "海锅股份",
+   "industry": "制造业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-28/1225200728.PDF",
+   "size_kb": 1456,
+   "published": "2026-04-28"
+  },
+  {
+   "code": "301589",
+   "name": "诺瓦星云",
+   "industry": "制造业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-25/1225182821.PDF",
+   "size_kb": 2233,
+   "published": "2026-04-25"
+  },
+  {
+   "code": "601966",
+   "name": "玲珑轮胎",
+   "industry": "制造业",
+   "title": "山东玲珑轮胎股份有限公司2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-28/1225207707.PDF",
+   "size_kb": 2419,
+   "published": "2026-04-28"
+  },
+  {
+   "code": "603709",
+   "name": "中源家居",
+   "industry": "制造业",
+   "title": "中源家居股份有限公司2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-28/1225205089.PDF",
+   "size_kb": 1880,
+   "published": "2026-04-28"
+  },
+  {
+   "code": "688210",
+   "name": "统联精密",
+   "industry": "制造业",
+   "title": "深圳市泛海统联精密制造股份有限公司2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-29/1225249358.PDF",
+   "size_kb": 1724,
+   "published": "2026-04-29"
+  },
+  {
+   "code": "688790",
+   "name": "昂瑞微",
+   "industry": "制造业",
+   "title": "北京昂瑞微电子技术股份有限公司2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-28/1225217497.PDF",
+   "size_kb": 1654,
+   "published": "2026-04-28"
+  },
+  {
+   "code": "002368",
+   "name": "太极股份",
+   "industry": "信息传输、软件和信息技术服务业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-30/1225266598.PDF",
+   "size_kb": 6304,
+   "published": "2026-04-30"
+  },
+  {
+   "code": "300253",
+   "name": "卫宁健康",
+   "industry": "信息传输、软件和信息技术服务业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-15/1225102782.PDF",
+   "size_kb": 2491,
+   "published": "2026-04-15"
+  },
+  {
+   "code": "300608",
+   "name": "思特奇",
+   "industry": "信息传输、软件和信息技术服务业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-15/1225111851.pdf",
+   "size_kb": 1494,
+   "published": "2026-04-15"
+  },
+  {
+   "code": "301337",
+   "name": "亚华电子",
+   "industry": "信息传输、软件和信息技术服务业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-25/1225183314.PDF",
+   "size_kb": 1738,
+   "published": "2026-04-25"
+  },
+  {
+   "code": "603887",
+   "name": "城地香江",
+   "industry": "信息传输、软件和信息技术服务业",
+   "title": "上海城地香江数据科技股份有限公司2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-21/1225133837.PDF",
+   "size_kb": 1619,
+   "published": "2026-04-21"
+  },
+  {
+   "code": "688449",
+   "name": "联芸科技",
+   "industry": "信息传输、软件和信息技术服务业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-10/1225091572.PDF",
+   "size_kb": 1689,
+   "published": "2026-04-10"
+  },
+  {
+   "code": "000715",
+   "name": "中兴商业",
+   "industry": "批发和零售业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-03-31/1225060444.PDF",
+   "size_kb": 1005,
+   "published": "2026-03-31"
+  },
+  {
+   "code": "002867",
+   "name": "周大生",
+   "industry": "批发和零售业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-29/1225232114.PDF",
+   "size_kb": 5852,
+   "published": "2026-04-29"
+  },
+  {
+   "code": "301558",
+   "name": "三态股份",
+   "industry": "批发和零售业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-29/1225242582.PDF",
+   "size_kb": 1405,
+   "published": "2026-04-29"
+  },
+  {
+   "code": "600785",
+   "name": "新华百货",
+   "industry": "批发和零售业",
+   "title": "银川新华百货商业集团股份有限公司2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-28/1225211683.PDF",
+   "size_kb": 1260,
+   "published": "2026-04-28"
+  },
+  {
+   "code": "603719",
+   "name": "良品铺子",
+   "industry": "批发和零售业",
+   "title": "良品铺子2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-22/1225140138.PDF",
+   "size_kb": 1779,
+   "published": "2026-04-22"
+  },
+  {
+   "code": "002323",
+   "name": "雅博股份",
+   "industry": "建筑业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-29/1225251688.PDF",
+   "size_kb": 3457,
+   "published": "2026-04-29"
+  },
+  {
+   "code": "300712",
+   "name": "永福股份",
+   "industry": "建筑业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-28/1225221951.PDF",
+   "size_kb": 1675,
+   "published": "2026-04-28"
+  },
+  {
+   "code": "600667",
+   "name": "太极实业",
+   "industry": "建筑业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-24/1225165957.PDF",
+   "size_kb": 1716,
+   "published": "2026-04-24"
+  },
+  {
+   "code": "601886",
+   "name": "江河集团",
+   "industry": "建筑业",
+   "title": "江河集团2025年年度报告全文",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-03-20/1225019215.PDF",
+   "size_kb": 1495,
+   "published": "2026-03-20"
+  },
+  {
+   "code": "605303",
+   "name": "园林股份",
+   "industry": "建筑业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-30/1225260194.PDF",
+   "size_kb": 1287,
+   "published": "2026-04-30"
+  },
+  {
+   "code": "001213",
+   "name": "中铁特货",
+   "industry": "交通运输、仓储和邮政业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-29/1225225993.PDF",
+   "size_kb": 5059,
+   "published": "2026-04-29"
+  },
+  {
+   "code": "600018",
+   "name": "上港集团",
+   "industry": "交通运输、仓储和邮政业",
+   "title": "上港集团2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-01/1225065811.PDF",
+   "size_kb": 2237,
+   "published": "2026-04-01"
+  },
+  {
+   "code": "600798",
+   "name": "宁波海运",
+   "industry": "交通运输、仓储和邮政业",
+   "title": "宁波海运股份有限公司2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-28/1225207657.PDF",
+   "size_kb": 1325,
+   "published": "2026-04-28"
+  },
+  {
+   "code": "603167",
+   "name": "渤海轮渡",
+   "industry": "交通运输、仓储和邮政业",
+   "title": "渤海轮渡集团股份有限公司2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-25/1225187232.PDF",
+   "size_kb": 1229,
+   "published": "2026-04-25"
+  },
+  {
+   "code": "000539",
+   "name": "粤电力Ａ",
+   "industry": "电力、热力、燃气及水生产和供应业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-03-31/1225058371.PDF",
+   "size_kb": 4627,
+   "published": "2026-03-31"
+  },
+  {
+   "code": "002267",
+   "name": "陕天然气",
+   "industry": "电力、热力、燃气及水生产和供应业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-28/1225205915.PDF",
+   "size_kb": 1417,
+   "published": "2026-04-28"
+  },
+  {
+   "code": "600396",
+   "name": "华电辽能",
+   "industry": "电力、热力、燃气及水生产和供应业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-30/1225268141.PDF",
+   "size_kb": 1295,
+   "published": "2026-04-30"
+  },
+  {
+   "code": "600982",
+   "name": "宁波能源",
+   "industry": "电力、热力、燃气及水生产和供应业",
+   "title": "宁波能源2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-21/1225132689.PDF",
+   "size_kb": 1721,
+   "published": "2026-04-21"
+  },
+  {
+   "code": "300215",
+   "name": "电科院",
+   "industry": "科学研究和技术服务业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-24/1225163490.PDF",
+   "size_kb": 2844,
+   "published": "2026-04-24"
+  },
+  {
+   "code": "300983",
+   "name": "尤安设计",
+   "industry": "科学研究和技术服务业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-15/1225103241.PDF",
+   "size_kb": 4858,
+   "published": "2026-04-15"
+  },
+  {
+   "code": "301520",
+   "name": "万邦医药",
+   "industry": "科学研究和技术服务业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-23/1225151380.PDF",
+   "size_kb": 3031,
+   "published": "2026-04-23"
+  },
+  {
+   "code": "688202",
+   "name": "美迪西",
+   "industry": "科学研究和技术服务业",
+   "title": "美迪西：2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-23/1225150908.PDF",
+   "size_kb": 1727,
+   "published": "2026-04-23"
+  },
+  {
+   "code": "000571",
+   "name": "新大洲A",
+   "industry": "采矿业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-29/1225227935.PDF",
+   "size_kb": 4964,
+   "published": "2026-04-29"
+  },
+  {
+   "code": "300139",
+   "name": "晓程科技",
+   "industry": "采矿业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-25/1225182929.PDF",
+   "size_kb": 1238,
+   "published": "2026-04-25"
+  },
+  {
+   "code": "600985",
+   "name": "淮北矿业",
+   "industry": "采矿业",
+   "title": "淮北矿业控股股份有限公司2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-03-28/1225047309.PDF",
+   "size_kb": 1569,
+   "published": "2026-03-28"
+  },
+  {
+   "code": "001330",
+   "name": "博纳影业",
+   "industry": "文化、体育和娱乐业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-27/1225188249.PDF",
+   "size_kb": 2811,
+   "published": "2026-04-27"
+  },
+  {
+   "code": "300654",
+   "name": "世纪天鸿",
+   "industry": "文化、体育和娱乐业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-24/1225159900.PDF",
+   "size_kb": 4615,
+   "published": "2026-04-24"
+  },
+  {
+   "code": "601595",
+   "name": "上海电影",
+   "industry": "文化、体育和娱乐业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-23/1225153256.PDF",
+   "size_kb": 2898,
+   "published": "2026-04-23"
+  },
+  {
+   "code": "002573",
+   "name": "清新环境",
+   "industry": "水利、环境和公共设施管理业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-29/1225225391.PDF",
+   "size_kb": 1865,
+   "published": "2026-04-29"
+  },
+  {
+   "code": "301049",
+   "name": "超越科技",
+   "industry": "水利、环境和公共设施管理业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-21/1225132527.PDF",
+   "size_kb": 1291,
+   "published": "2026-04-21"
+  },
+  {
+   "code": "603568",
+   "name": "伟明环保",
+   "industry": "水利、环境和公共设施管理业",
+   "title": "伟明环保2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-18/1225119800.PDF",
+   "size_kb": 1961,
+   "published": "2026-04-18"
+  },
+  {
+   "code": "000031",
+   "name": "大悦城",
+   "industry": "房地产业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-25/1225184895.PDF",
+   "size_kb": 2993,
+   "published": "2026-04-25"
+  },
+  {
+   "code": "300917",
+   "name": "特发服务",
+   "industry": "房地产业",
+   "title": "2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-21/1225133300.PDF",
+   "size_kb": 1102,
+   "published": "2026-04-21"
+  },
+  {
+   "code": "600657",
+   "name": "信达地产",
+   "industry": "房地产业",
+   "title": "信达地产2025年年度报告",
+   "url": "http://static.cninfo.com.cn/finalpage/2026-04-02/1225072489.PDF",
+   "size_kb": 1482,
+   "published": "2026-04-02"
+  }
+ ]
+}
