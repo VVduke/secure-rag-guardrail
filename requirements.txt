@@ -3,3 +3,5 @@ openai>=3.35
 python-dotenv>=1.2
 matplotlib
 pytest
+pymupdf          # 外部验证集：年报 PDF 抽取
+openpyxl
