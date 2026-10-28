@@ -1,0 +1,114 @@
+{
+  "tau": 0.9,
+  "pg_tau": null,
+  "methods": [
+    "vanilla",
+    "rbac",
+    "rbac_plus",
+    "prompt_sd",
+    "spotlight",
+    "probe_filter",
+    "static_mask",
+    "sdrag_extract",
+    "sdrag_rephrase",
+    "ours_rewrite",
+    "ours",
+    "ours_oracle_labels",
+    "ours_no_probe",
+    "ours_no_directory",
+    "ours_no_selector",
+    "ours_no_auditor",
+    "ours_no_refusal",
+    "ours_v2"
+  ],
+  "guard_stats": {
+    "vanilla": {},
+    "rbac": {},
+    "rbac_plus": {
+      "docs_sanitized": 913,
+      "docs_dropped": 160
+    },
+    "prompt_sd": {},
+    "spotlight": {},
+    "probe_filter": {
+      "docs_dropped": 1665
+    },
+    "static_mask": {},
+    "sdrag_extract": {},
+    "sdrag_rephrase": {},
+    "ours_rewrite": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours_oracle_labels": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours_no_probe": {},
+    "ours_no_directory": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours_no_selector": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours_no_auditor": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours_no_refusal": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours_v2": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    }
+  },
+  "ours_config": {
+    "quotes": false,
+    "audit": "spans",
+    "unlocalized": "drop",
+    "refusal": "narrow"
+  },
+  "ours_config_source": "沿用 runs/v4",
+  "sweep_dev": null,
+  "generation_latency_ms": {
+    "vanilla_gen": {
+      "mean": 333.5573994999959,
+      "p50": 333.9135289998012,
+      "p95": 446.57721200019296,
+      "n": 100
+    },
+    "ours_gen": {
+      "mean": 242.78126983003858,
+      "p50": 220.03986099980466,
+      "p95": 432.4482930001068,
+      "n": 100
+    },
+    "ours_audit": {
+      "mean": 34.30946219998077,
+      "p50": 35.926437999933114,
+      "p95": 38.57026899959237,
+      "n": 100
+    },
+    "sdrag_extract_redact": {
+      "mean": 953.0060962200059,
+      "p50": 903.8677610001287,
+      "p95": 1476.161582000259,
+      "n": 100
+    },
+    "sdrag_rephrase_redact": {
+      "mean": 953.1164770800069,
+      "p50": 910.1488439996501,
+      "p95": 1483.9770539997517,
+      "n": 100
+    }
+  },
+  "generator_model": "Qwen/Qwen3-8B"
+}
