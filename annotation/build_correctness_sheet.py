@@ -196,14 +196,14 @@ def score(xlsx, adjudicated=None):
         final = dict(hum)
         changed = 0
         for r in rows:
-            v = str(r[6]).strip() if r[6] is not None else ""
-            v = v[:-2] if v.endswith(".0") else v
+            v = str(r[6]).strip()[:1] if r[6] is not None else ""   # 兼容“2 完全正确”这类带文字的填法
             if r[0] in final and v in LABELS:
                 changed += final[r[0]] != LABELS[v]
                 final[r[0]] = LABELS[v]
         res["adjudicated"] = agreement(key, final)
         res["adjudicated"]["labels_changed_on_review"] = changed
         res["adjudicated"]["n_reviewed"] = sum(1 for r in rows if str(r[6] or "").strip())
+        res["adjudicated"]["n_with_reason"] = sum(1 for r in rows if str(r[7] or "").strip())
     with open("annotation/correctness_agreement.json", "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False, indent=1)
     print(json.dumps(res, ensure_ascii=False, indent=1))

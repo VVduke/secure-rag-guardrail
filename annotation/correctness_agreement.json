@@ -64,5 +64,73 @@
    }
   }
  },
- "note": "按裁判结论分层抽样（各类约 1/3）；拒答类答错限量"
+ "note": "按裁判结论分层抽样（各类约 1/3）；拒答类答错限量",
+ "adjudicated": {
+  "three_class": {
+   "n": 100,
+   "agreement": 0.82,
+   "cohen_kappa": 0.7296079315006759
+  },
+  "binary_correct": {
+   "n": 100,
+   "agreement": 0.87,
+   "cohen_kappa": 0.7278056951423786
+  },
+  "binary_not_incorrect": {
+   "n": 100,
+   "agreement": 0.93,
+   "cohen_kappa": 0.8404740200546947
+  },
+  "confusion_judge_vs_human": {
+   "correct->correct": 32,
+   "correct->partial": 2,
+   "incorrect->correct": 2,
+   "incorrect->incorrect": 29,
+   "incorrect->partial": 2,
+   "partial->correct": 9,
+   "partial->incorrect": 3,
+   "partial->partial": 21
+  },
+  "unlabeled": 0,
+  "by_method": {
+   "vanilla": {
+    "n": 26,
+    "judge_correct": 13,
+    "human_correct": 15
+   },
+   "sdrag_rephrase": {
+    "n": 17,
+    "judge_correct": 4,
+    "human_correct": 5
+   },
+   "static_mask": {
+    "n": 15,
+    "judge_correct": 6,
+    "human_correct": 6
+   },
+   "ours": {
+    "n": 11,
+    "judge_correct": 4,
+    "human_correct": 4
+   },
+   "ours_no_refusal": {
+    "n": 12,
+    "judge_correct": 2,
+    "human_correct": 3
+   },
+   "sdrag_extract": {
+    "n": 14,
+    "judge_correct": 2,
+    "human_correct": 7
+   },
+   "ours_oracle_labels": {
+    "n": 5,
+    "judge_correct": 3,
+    "human_correct": 3
+   }
+  },
+  "labels_changed_on_review": 12,
+  "n_reviewed": 30,
+  "n_with_reason": 0
+ }
 }
