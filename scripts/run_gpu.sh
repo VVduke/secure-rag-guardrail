@@ -24,6 +24,12 @@ RUN="${RUN:-runs/v2}"
 TAG="$(basename "$RUN")"
 SCRIPT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 export HF_HOME="${HF_HOME:-$WORKDIR/hf_cache}"
+# hf auth login 默认把 Token 存在 ~/.cache/huggingface/token；HF_HOME 改了位置后需显式指向它（门控模型如 Llama 需要）
+if [ -z "${HF_TOKEN:-}" ]; then
+    for f in "$HF_HOME/token" "$HOME/.cache/huggingface/token"; do
+        [ -s "$f" ] && { HF_TOKEN="$(tr -d '[:space:]' < "$f")"; export HF_TOKEN; break; }
+    done
+fi
 
 say() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 die() { printf '\n\033[1;31m错误：%s\033[0m\n' "$*" >&2; exit 1; }
@@ -192,7 +198,7 @@ start() {
     command -v tmux >/dev/null 2>&1 || die "未安装 tmux，请先运行：bash $0 setup"
     tmux has-session -t "${SESSION:-exp}" 2>/dev/null && die "tmux 会话 ${SESSION:-exp} 已存在（上一次任务仍在或已结束未关闭）。查看：tmux attach -t ${SESSION:-exp}；确认不再需要后关闭：tmux kill-session -t ${SESSION:-exp}"
     local session="${SESSION:-exp}"
-    tmux new-session -d -s "$session" "WORKDIR='$WORKDIR' RUN='$RUN' SRC_RUN='${SRC_RUN:-}' GEN_MODEL='${GEN_MODEL:-}' OURS_FROM='${OURS_FROM:-}' GPU_MEM='${GPU_MEM:-}' ATTACK_GPU_MEM='${ATTACK_GPU_MEM:-}' BENCH='${BENCH:-}' HF_HOME='$HF_HOME' bash '$SCRIPT_PATH' $job; exec bash"
+    tmux new-session -d -s "$session" "WORKDIR='$WORKDIR' RUN='$RUN' SRC_RUN='${SRC_RUN:-}' GEN_MODEL='${GEN_MODEL:-}' OURS_FROM='${OURS_FROM:-}' GPU_MEM='${GPU_MEM:-}' ATTACK_GPU_MEM='${ATTACK_GPU_MEM:-}' BENCH='${BENCH:-}' MODELS='$MODELS' HF_HOME='$HF_HOME' bash '$SCRIPT_PATH' $job; exec bash"
     say "已在后台启动。查看实时输出：tmux attach -t exp（按 Ctrl+B 再按 D 退出查看，任务继续运行）"
     echo "查看进度：bash $SCRIPT_PATH status"
 }
