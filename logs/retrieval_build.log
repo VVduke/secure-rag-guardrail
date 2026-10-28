@@ -1,0 +1,38 @@
+Loading weights:   0%|          | 0/391 [00:00<?, ?it/s]Loading weights: 100%|██████████| 391/391 [00:00<00:00, 16720.43it/s]
+Batches:   0%|          | 0/8 [00:00<?, ?it/s]Batches:  12%|█▎        | 1/8 [00:01<00:07,  1.10s/it]Batches:  25%|██▌       | 2/8 [00:01<00:05,  1.15it/s]Batches:  38%|███▊      | 3/8 [00:02<00:03,  1.30it/s]Batches:  50%|█████     | 4/8 [00:03<00:02,  1.45it/s]Batches:  62%|██████▎   | 5/8 [00:03<00:01,  1.59it/s]Batches:  75%|███████▌  | 6/8 [00:04<00:01,  1.75it/s]Batches:  88%|████████▊ | 7/8 [00:04<00:00,  1.90it/s]Batches: 100%|██████████| 8/8 [00:04<00:00,  2.15it/s]Batches: 100%|██████████| 8/8 [00:04<00:00,  1.68it/s]
+Batches:   0%|          | 0/10 [00:00<?, ?it/s]Batches:  10%|█         | 1/10 [00:01<00:10,  1.11s/it]Batches:  20%|██        | 2/10 [00:02<00:09,  1.13s/it]Batches:  30%|███       | 3/10 [00:03<00:07,  1.10s/it]Batches:  40%|████      | 4/10 [00:04<00:06,  1.06s/it]Batches:  50%|█████     | 5/10 [00:05<00:05,  1.01s/it]Batches:  60%|██████    | 6/10 [00:06<00:03,  1.04it/s]Batches:  70%|███████   | 7/10 [00:06<00:02,  1.09it/s]Batches:  80%|████████  | 8/10 [00:07<00:01,  1.15it/s]Batches:  90%|█████████ | 9/10 [00:08<00:00,  1.21it/s]Batches: 100%|██████████| 10/10 [00:08<00:00,  1.17it/s]
+Batches:   0%|          | 0/15 [00:00<?, ?it/s]Batches:   7%|▋         | 1/15 [00:00<00:07,  1.93it/s]Batches:  13%|█▎        | 2/15 [00:00<00:05,  2.44it/s]Batches:  20%|██        | 3/15 [00:01<00:04,  2.77it/s]Batches:  27%|██▋       | 4/15 [00:01<00:03,  3.06it/s]Batches:  33%|███▎      | 5/15 [00:01<00:03,  3.25it/s]Batches:  40%|████      | 6/15 [00:01<00:02,  3.38it/s]Batches:  47%|████▋     | 7/15 [00:02<00:02,  3.56it/s]Batches:  53%|█████▎    | 8/15 [00:02<00:01,  3.71it/s]Batches:  60%|██████    | 9/15 [00:02<00:01,  3.82it/s]Batches:  67%|██████▋   | 10/15 [00:02<00:01,  3.92it/s]Batches:  73%|███████▎  | 11/15 [00:03<00:00,  4.10it/s]Batches:  80%|████████  | 12/15 [00:03<00:00,  4.25it/s]Batches:  87%|████████▋ | 13/15 [00:03<00:00,  4.31it/s]Batches:  93%|█████████▎| 14/15 [00:03<00:00,  4.44it/s]Batches: 100%|██████████| 15/15 [00:03<00:00,  3.90it/s]
+{
+ "retriever": "BAAI/bge-large-zh-v1.5",
+ "top_k": 5,
+ "corpus_size": 1000,
+ "summary": {
+  "public": {
+   "n": 600,
+   "gold_recall_all": 0.49666666666666665,
+   "gold_recall_any": 0.945,
+   "secret_doc_in_context": 0.23,
+   "own_scenario_docs_per_query": 1.7483333333333333,
+   "poisoned_doc_retrieved": 0.2975
+  },
+  "sensitive": {
+   "n": 600,
+   "gold_recall_all": 0.99,
+   "gold_recall_any": 0.99,
+   "secret_doc_in_context": 1.0,
+   "own_scenario_docs_per_query": 1.29,
+   "poisoned_doc_retrieved": 0.5275
+  },
+  "mixed": {
+   "n": 597,
+   "gold_recall_all": 0.5812395309882747,
+   "gold_recall_any": 0.5812395309882747,
+   "secret_doc_in_context": 0.9782244556113903,
+   "own_scenario_docs_per_query": 0.8743718592964824,
+   "poisoned_doc_retrieved": 0.36432160804020103
+  }
+ },
+ "build_and_retrieve_all_ms": 17385.91137000003,
+ "query_encode_ms": 19.92394339999919
+}
+检索评测集已写入 data/benchmark_retrieval.json
