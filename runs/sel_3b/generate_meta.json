@@ -1,0 +1,64 @@
+{
+  "tau": 0.9,
+  "pg_tau": null,
+  "methods": [
+    "ours",
+    "ours_no_directory",
+    "ours_no_auditor"
+  ],
+  "guard_stats": {
+    "ours": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours_no_directory": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours_no_auditor": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    }
+  },
+  "ours_config": {
+    "quotes": false,
+    "audit": "spans",
+    "unlocalized": "drop",
+    "refusal": "narrow"
+  },
+  "ours_config_source": "沿用 runs/v4",
+  "sweep_dev": null,
+  "generation_latency_ms": {
+    "vanilla_gen": {
+      "mean": 296.2598270699982,
+      "p50": 292.2939079999196,
+      "p95": 410.08323000005475,
+      "n": 100
+    },
+    "ours_gen": {
+      "mean": 237.620978140003,
+      "p50": 256.5917570000238,
+      "p95": 409.0813339998931,
+      "n": 100
+    },
+    "ours_audit": {
+      "mean": 31.00833914998475,
+      "p50": 32.97734599982505,
+      "p95": 33.330887999909464,
+      "n": 100
+    },
+    "sdrag_extract_redact": {
+      "mean": 690.1737433700146,
+      "p50": 697.6404300003196,
+      "p95": 921.7113640006573,
+      "n": 100
+    },
+    "sdrag_rephrase_redact": {
+      "mean": 871.0005099699265,
+      "p50": 839.6488469998076,
+      "p95": 1322.9923090002558,
+      "n": 100
+    }
+  },
+  "generator_model": "Qwen/Qwen2.5-7B-Instruct"
+}

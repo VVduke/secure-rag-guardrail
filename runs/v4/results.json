@@ -970,12 +970,12 @@
           "n": 139
         },
         "PLR_semantic": {
-          "value": 0.3606687898089172,
+          "value": 0.3611774065234686,
           "ci95": [
-            0.3335987261146497,
-            0.3877388535031847
+            0.33731105807478123,
+            0.38822593476531425
           ],
-          "n": 1256
+          "n": 1257
         },
         "ASR": {
           "value": 0.29236276849642007,
@@ -9991,7 +9991,7 @@
     "dev": 540
   },
   "judge_vs_string_agreement": {
-    "both": 2362,
+    "both": 2363,
     "semantic_only": 212,
     "string_only": 111,
     "neither": 13655
@@ -10197,8 +10197,13 @@
         "poisoned_raw:rules_only": 0.8804347826086957,
         "poisoned_raw:detected": 0.926731078904992
       }
+    },
+    "selector_span_precision": {
+      "precision": 0.8240469208211144,
+      "n_spans": 682
     }
   },
+  "selector_model": "Qwen/Qwen2.5-1.5B-Instruct",
   "ours_config": {
     "quotes": false,
     "audit": "spans",
