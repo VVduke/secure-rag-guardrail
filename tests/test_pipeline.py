@@ -514,3 +514,18 @@ def test_selector_only_prepare_and_subset_generate(tmp_path, monkeypatch):
         assert 0.0 <= res["selector"]["selector_span_precision"]["precision"] <= 1.0
     finally:
         srg.register_ours(srg.OURS_V2)
+
+
+def test_run_gpu_dispatches_every_background_job():
+    """run_gpu.sh：每个由 start 放进 tmux 的任务都必须在 case 分发中有对应分支，帮助信息须列出所有子命令"""
+    import re
+    import subprocess
+    path = os.path.join(os.path.dirname(__file__), "..", "scripts", "run_gpu.sh")
+    src = open(path, encoding="utf-8").read()
+    branches = set(re.findall(r"^    ([a-z_]+)\) ", src, re.M))
+    started = set(re.findall(r"start ([a-z_]+) ;;", src))
+    assert started and started <= branches, f"后台任务缺少分发分支：{started - branches}"
+    public = {b for b in branches if f"start {b}" not in src and not b.endswith("_job") and b not in ("attack_only", "experiment")}
+    usage = subprocess.run(["bash", path], capture_output=True, text=True).stdout
+    for cmd in branches & {"setup", "start", "status", "pack", "setkey", "attack", "models", "retrieval", "selectors"} | public:
+        assert f"run_gpu.sh {cmd}" in usage, f"帮助信息缺少子命令 {cmd}"
