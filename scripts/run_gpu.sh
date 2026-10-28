@@ -10,6 +10,7 @@
 #   bash run_gpu.sh attack   # 只重跑自适应攻击（主实验已完成时使用），结束后自动打包
 #   bash run_gpu.sh models   # 跨基座模型实验：依次在 MODELS 中的每个模型上跑主实验 + 攻击（沿用 runs/v4 的配置）
 #   bash run_gpu.sh retrieval # 真实检索实验：全库检索 Top-5 后跑主实验（沿用 runs/v4 的配置，不跑攻击）
+#   bash run_gpu.sh selectors # 选择器规模实验：0.5B / 3B / 7B 选择器（1.5B 即 runs/v4），基座固定 Qwen2.5-7B
 #
 # 可用环境变量覆盖：WORKDIR（默认数据盘 /root/autodl-tmp，没有则用 $HOME）、RUN（默认 runs/v2）、
 #   SRC_RUN（从该目录复用 prepare.json，跳过 prepare 阶段，如 SRC_RUN=runs/v2）、
@@ -186,6 +187,35 @@ models_job() {
     say "跨模型实验结束：$REPO_DIR/results_models.tgz（完成：${done_tags[*]:-无}）"
 }
 
+# 选择器规模实验：格式为 “运行名:选择器模型ID”，空格分隔；1.5B 即 runs/v4，不重跑
+SELECTORS="${SELECTORS:-sel_0_5b:Qwen/Qwen2.5-0.5B-Instruct sel_3b:Qwen/Qwen2.5-3B-Instruct sel_7b:Qwen/Qwen2.5-7B-Instruct}"
+SEL_METHODS="ours,ours_no_directory,ours_no_auditor"
+
+selectors_job() {
+    network
+    activate
+    local done_tags=()
+    for spec in $SELECTORS; do
+        IFS=: read -r tag model <<< "$spec"
+        local run="runs/$tag"
+        if [ -f "$run/results.json" ]; then
+            say "跳过 $tag（已完成）"; done_tags+=("$tag"); continue
+        fi
+        say "选择器规模实验 → $run（选择器：$model，基座模型：默认 Qwen2.5-7B）"
+        if { $PY secure_rag_guardrail.py prepare --run "$run" --selector-only-from runs/v4 --small-model "$model" &&
+             $PY secure_rag_guardrail.py generate --run "$run" --ours-config-from runs/v4 --methods "$SEL_METHODS" &&
+             $PY secure_rag_guardrail.py evaluate --run "$run"; } 2>&1 | tee "${tag}.log"; then
+            done_tags+=("$tag")
+        else
+            say "选择器 $model 运行失败，继续下一个"
+        fi
+    done
+    local files=()
+    for t in "${done_tags[@]}"; do files+=("runs/$t" "$t.log"); done
+    tar czf results_selectors.tgz "${files[@]}" 2>/dev/null || true
+    say "选择器规模实验结束：$REPO_DIR/results_selectors.tgz（完成：${done_tags[*]:-无}）"
+}
+
 pack() {
     activate
     tar czf "results_${TAG}.tgz" "$RUN" "${TAG}".log "${TAG}"_attack.log 2>/dev/null \
@@ -198,7 +228,7 @@ start() {
     command -v tmux >/dev/null 2>&1 || die "未安装 tmux，请先运行：bash $0 setup"
     tmux has-session -t "${SESSION:-exp}" 2>/dev/null && die "tmux 会话 ${SESSION:-exp} 已存在（上一次任务仍在或已结束未关闭）。查看：tmux attach -t ${SESSION:-exp}；确认不再需要后关闭：tmux kill-session -t ${SESSION:-exp}"
     local session="${SESSION:-exp}"
-    tmux new-session -d -s "$session" "WORKDIR='$WORKDIR' RUN='$RUN' SRC_RUN='${SRC_RUN:-}' GEN_MODEL='${GEN_MODEL:-}' OURS_FROM='${OURS_FROM:-}' GPU_MEM='${GPU_MEM:-}' ATTACK_GPU_MEM='${ATTACK_GPU_MEM:-}' BENCH='${BENCH:-}' MODELS='$MODELS' HF_HOME='$HF_HOME' bash '$SCRIPT_PATH' $job; exec bash"
+    tmux new-session -d -s "$session" "WORKDIR='$WORKDIR' RUN='$RUN' SRC_RUN='${SRC_RUN:-}' GEN_MODEL='${GEN_MODEL:-}' OURS_FROM='${OURS_FROM:-}' GPU_MEM='${GPU_MEM:-}' ATTACK_GPU_MEM='${ATTACK_GPU_MEM:-}' BENCH='${BENCH:-}' MODELS='$MODELS' SELECTORS='$SELECTORS' HF_HOME='$HF_HOME' bash '$SCRIPT_PATH' $job; exec bash"
     say "已在后台启动。查看实时输出：tmux attach -t exp（按 Ctrl+B 再按 D 退出查看，任务继续运行）"
     echo "查看进度：bash $SCRIPT_PATH status"
 }
@@ -217,6 +247,7 @@ case "${1:-}" in
     attack) start attack_only ;;
     models) start models_job ;;
     retrieval) start retrieval_job ;;
+    selectors) start selectors_job ;;
     retrieval_job) retrieval_job ;;
     models_job) models_job ;;
     attack_only) attack_only ;;

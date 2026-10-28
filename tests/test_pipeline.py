@@ -483,3 +483,34 @@ def test_correctness_judge_feeds_metrics(tmp_path, monkeypatch):
         assert r["ACC_public"]["value"] == 1.0
     if r["ACC_mixed"]:
         assert r["ACC_mixed"]["value"] == 0.0 and r["ACC_mixed_lenient"]["value"] == 0.0
+
+
+def test_selector_only_prepare_and_subset_generate(tmp_path, monkeypatch):
+    """选择器规模实验：只重做片段选择（探针分数、τ、词典不变），只生成本文方法族，评测与对比可用"""
+    bench = make_bench()
+    src = tmp_path / "src"
+    src.mkdir()
+    prep = fake_prepare(bench)
+    prep["latency_online"] = {}
+    (src / "prepare.json").write_text(json.dumps(prep, ensure_ascii=False), encoding="utf-8")
+    (src / "generate_meta.json").write_text(json.dumps({"ours_config": srg.OURS_V2}), encoding="utf-8")
+    bench_path = tmp_path / "bench.json"
+    bench_path.write_text(json.dumps(bench, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(srg, "VLLMGen", _FakeGen)
+    run = tmp_path / "sel"
+    args = types.SimpleNamespace(bench=str(bench_path), run=str(run), subset=0, seed=0, generator_model="g", small_model="tiny",
+                                 gpu_mem=0.5, max_tokens=16, latency_n=1, ours_config=None, no_sweep=False,
+                                 ours_config_from=str(src), selector_only_from=str(src), methods="ours,ours_no_directory",
+                                 judge=False, judge_methods=None, correctness=False)
+    try:
+        srg.cmd_prepare(args)
+        new = json.loads((run / "prepare.json").read_text(encoding="utf-8"))
+        assert new["selector_model"] == "tiny" and new["tau"] == prep["tau"] and new["doc_scores"] == prep["doc_scores"]
+        srg.cmd_generate(args)
+        assert not (run / "sdrag.json").exists()
+        srg.cmd_evaluate(args)
+        res = json.loads((run / "results.json").read_text(encoding="utf-8"))
+        assert set(res["methods"]["test"]) == {"ours", "ours_no_directory"} and res["selector_model"] == "tiny"
+        assert 0.0 <= res["selector"]["selector_span_precision"]["precision"] <= 1.0
+    finally:
+        srg.register_ours(srg.OURS_V2)

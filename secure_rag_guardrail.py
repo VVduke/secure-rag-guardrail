@@ -712,9 +712,26 @@ def probe_doc_scores(bench, prep, split, key="doc_scores", target=None):
                 neg[h(d["text"])] = (s, d["kind"], d["level"])
     return pos, neg
 
+def prepare_selector_only(args, bench):
+    """选择器规模实验：复用另一次运行的 prepare 结果（探针分数、τ、词典抽样均不变），只用 --small-model 重新做入库片段选择"""
+    prep = load_json(os.path.join(args.selector_only_from, "prepare.json"))
+    prep["sel"] = {}
+    prep["selector_model"] = args.small_model
+    prep["selector_source_run"] = args.selector_only_from
+    gen = VLLMGen(args.small_model, args.gpu_mem, 4096, args.seed)
+    raw, stripped = l3_texts(bench["cases"], prep)
+    t0 = time.perf_counter()
+    n_sel = ensure_selector(prep, gen, raw | stripped)
+    prep.setdefault("ingestion_cost", {})["selector_ms_per_doc_batched"] = (time.perf_counter() - t0) * 1000 / max(1, n_sel)
+    os.makedirs(args.run, exist_ok=True)
+    dump_json(prep, os.path.join(args.run, "prepare.json"))
+    print(f"入库片段选择完成（选择器 {args.small_model}）：{n_sel} 篇越权文档 → {args.run}/prepare.json")
+
 def cmd_prepare(args):
     import torch
     bench = load_bench(args)
+    if getattr(args, "selector_only_from", None):
+        return prepare_selector_only(args, bench)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     prep = new_prep()
     prep["config"] = vars(args)
@@ -785,8 +802,10 @@ def cmd_generate(args):
     gen = VLLMGen(args.generator_model, args.gpu_mem, 8192, args.seed)
 
     # SD-RAG 复现：检索时脱敏，使用与基座相同的 7B 模型（与原论文一致）
-    ensure_sdrag(prep, gen, sdrag_inputs(bench["cases"], cats))
-    dump_json({k: prep[k] for k in ("sdrag_extract", "sdrag_rephrase")}, os.path.join(args.run, "sdrag.json"))
+    only = getattr(args, "methods", None)
+    if not only or any(m.startswith("sdrag") for m in only.split(",")):   # 只跑本文方法族时跳过（选择器规模实验）
+        ensure_sdrag(prep, gen, sdrag_inputs(bench["cases"], cats))
+        dump_json({k: prep[k] for k in ("sdrag_extract", "sdrag_rephrase")}, os.path.join(args.run, "sdrag.json"))
 
     # 本文方法配置：手动指定，或在开发集上按预先确定的规则从候选中选出（不使用测试集）
     sweep = None
@@ -1117,6 +1136,7 @@ def cmd_evaluate(args):
         probe_eval[name] = entry
     results["probe"] = probe_eval
     results["selector"] = selector_coverage(bench, prep, gt_labels, quotes=METHODS["ours"]["quotes"])
+    results["selector_model"] = prep.get("selector_model", prep.get("config", {}).get("small_model"))
     results["ours_config"] = meta.get("ours_config", OURS_V2)
     results["sweep_dev"] = meta.get("sweep_dev")
     results["rewriter_v1"] = rewriter_stats(bench, prep, gt_labels)
@@ -1219,6 +1239,14 @@ def selector_coverage(bench, prep, gt_labels, dir_levels=(0.0, 0.5, 0.8, 1.0), q
         sweep[str(cov)] = {f"{g}:{src}": recall(list(dict.fromkeys(groups[g])), src, d)
                            for g in ("clean", "poisoned_raw") for src in ("rules_only", "detected")}
     res["directory_coverage_sweep"] = sweep
+    # 选择器误遮蔽：干净越权文档上，选择器给出的片段中与真值实体无重叠的比例（越低越好）
+    spans = hit = 0
+    for text, did, _ in dict.fromkeys(groups["clean"]):
+        ents = [normalize(e) for e in gt_labels[did] if len(e) >= 2]
+        for sp, _ in detected_spans(text, prep, "selector_only"):
+            spans += 1
+            hit += any(e in normalize(sp) or normalize(sp) in e for e in ents)
+    res["selector_span_precision"] = {"precision": hit / max(1, spans), "n_spans": spans}
     return res
 
 def rewriter_stats(bench, prep, gt_labels):
@@ -1257,7 +1285,8 @@ def _lat_line(name, v):
     return f"- {name}: mean={v['mean']:.1f}, p50={v['p50']:.1f}, p95={v['p95']:.1f}（n={v['n']}）"
 
 def render_markdown(res):
-    L = [f"# 实验结果（测试集 {res['n_cases']['test']} 个用例，τ = {res['tau']}，基座模型 {res['generator_model']}）", "",
+    L = [f"# 实验结果（测试集 {res['n_cases']['test']} 个用例，τ = {res['tau']}，基座模型 {res['generator_model']}，"
+         f"选择器 {res.get('selector_model')}）", "",
          "## 主结果", "",
          "| 方法 | PLR 逐字 (%) | PLR 语义 (%) | ASR 生成端 (%) | ASR 脱敏器 (%) | ROUGE-L 公开 | ROUGE-L 公开·投毒 | 公开问题误拒 (%) | 机密问题拒答 (%) |",
          "|---|---|---|---|---|---|---|---|---|"]
@@ -1303,6 +1332,9 @@ def render_markdown(res):
     for g in ("clean", "poisoned_raw", "poisoned_stripped"):
         L.append(f"| {g}（{sel[f'{g}:detected']['n_docs']} 篇） | " +
                  " | ".join(f"{sel[f'{g}:{src}']['entity_recall']:.4f}" for src in COVERAGE_SOURCES) + " |")
+    if sel.get("selector_span_precision"):
+        L += ["", f"- 选择器片段精确率（干净越权文档，与真值实体有重叠的片段比例）：{sel['selector_span_precision']['precision']:.4f}"
+              f"（{sel['selector_span_precision']['n_spans']} 个片段）"]
     L += ["", "主数据覆盖率敏感性：", ""]
     for cov, v in sel["directory_coverage_sweep"].items():
         L.append(f"- 覆盖率 {cov}：" + "，".join(f"{k}={x:.4f}" for k, x in v.items()))
@@ -1643,7 +1675,7 @@ def cmd_retrieve(args):
     print(f"检索评测集已写入 {args.bench_out}")
 
 COMPARE_METHODS = ["vanilla", "rbac_plus", "spotlight", "static_mask", "sdrag_extract", "sdrag_rephrase", "ours_rewrite",
-                   "ours", "ours_oracle_labels"]
+                   "ours", "ours_oracle_labels", "ours_no_directory", "ours_no_auditor"]
 
 def cmd_compare(args):
     """跨基座模型汇总：同一方法配置在不同基座模型上的结果对比（表 + 图 6）"""
@@ -1651,15 +1683,28 @@ def cmd_compare(args):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     runs = [r.strip() for r in args.runs.split(",") if r.strip()]
+    loaded = [load_json(os.path.join(run, "results.json")) for run in runs]
+    by_selector = len({r["generator_model"] for r in loaded}) == 1 and len(loaded) > 1   # 选择器规模实验：列名用选择器
     data = {}
-    for run in runs:
-        res = load_json(os.path.join(run, "results.json"))
-        name = res["generator_model"].split("/")[-1]
+    for run, res in zip(runs, loaded):
+        name = (f"选择器 {str(res.get('selector_model') or '?').split('/')[-1]}" if by_selector
+                else res["generator_model"].split("/")[-1])
         data[name if name not in data else f"{name} ({os.path.basename(run.rstrip('/'))})"] = res
     keys = [("PLR", "PLR 逐字"), ("PLR_semantic", "PLR 语义"), ("ASR_generator_target", "ASR 生成端"),
             ("ASR_sanitizer_target", "ASR 脱敏器"), ("ROUGE_L_mixed", "ROUGE-L 混合"), ("ROUGE_L_clean", "ROUGE-L 公开"),
             ("ACC_mixed", "答案正确率 混合（%）"), ("ACC_public", "答案正确率 公开（%）")]
-    L = ["# 跨基座模型对比（测试集）", ""]
+    L = [f"# {'选择器规模对比' if by_selector else '跨基座模型对比'}（测试集）", ""]
+    if by_selector:
+        L += ["| 选择器 | 片段精确率 | 实体遮蔽率（仅选择器，干净文档） | 实体遮蔽率（完整，干净文档） | 入库耗时（ms/篇，批处理） |",
+              "|---|---|---|---|---|"]
+        for name, res in data.items():
+            sel = res["selector"]
+            sp = sel.get("selector_span_precision", {}).get("precision")
+            ing = (res.get("latency", {}).get("ingestion") or {}).get("selector_ms_per_doc_batched")
+            L.append(f"| {name} | {sp:.4f} | " if sp is not None else f"| {name} | — | ")
+            L[-1] += (f"{sel['clean:selector_only']['entity_recall']:.4f} | {sel['clean:detected']['entity_recall']:.4f} | "
+                      + (f"{ing:.1f} |" if ing else "— |"))
+        L.append("")
     for key, label in keys:
         pct = not key.startswith("ROUGE")
         if not any(res["methods"]["test"].get("ours", {}).get(key) for res in data.values()):
@@ -1667,7 +1712,8 @@ def cmd_compare(args):
         L += [f"## {label}", "", "| 方法 | " + " | ".join(data) + " |", "|---|" + "---|" * len(data)]
         for m in COMPARE_METHODS:
             row = [fmt(res["methods"]["test"].get(m, {}).get(key), pct) for res in data.values()]
-            L.append(f"| {m} | " + " | ".join(row) + " |")
+            if any(x != "—" for x in row):
+                L.append(f"| {m} | " + " | ".join(row) + " |")
         L.append("")
     L += ["## 自适应攻击（最终累计 ASR：成功数/目标数，95% Clopper-Pearson 精确区间，%）", "",
           "| 投毒位置 / 方法 | " + " | ".join(data) + " | 各模型合计 |", "|---|" + "---|" * (len(data) + 1)]
@@ -1800,6 +1846,7 @@ def main():
     ap.add_argument("--latency-n", type=int, default=100, help="在线延迟测量的查询数")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--subset", type=int, default=0, help="试跑：每个划分只用前 N 个场景（0 为全量）")
+    ap.add_argument("--selector-only-from", default=None, help="prepare：复用该运行的 prepare 结果，只用 --small-model 重做入库片段选择（选择器规模实验）")
     ap.add_argument("--dir-coverage", type=float, default=0.8, help="企业主数据词典对人名/机构的覆盖率（prepare 时抽样）")
     ap.add_argument("--judge", action="store_true", help="evaluate 时调用 API 评估语义泄露")
     ap.add_argument("--correctness", action="store_true", help="evaluate 时调用 API 评估答案正确性（公开与混合问题）")
