@@ -250,10 +250,11 @@ case "${1:-}" in
     selectors) start selectors_job ;;
     retrieval_job) retrieval_job ;;
     models_job) models_job ;;
+    selectors_job) selectors_job ;;
     attack_only) attack_only ;;
     setkey) setkey ;;
     experiment) experiment ;;
     status) status ;;
     pack) pack ;;
-    *) sed -n '2,12p' "$0"; exit 1 ;;
+    *) sed -n '2,/^set -eo/p' "$0" | sed '$d'; exit 1 ;;
 esac
