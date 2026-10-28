@@ -2,7 +2,8 @@
 
 用法：
   python annotation/build_correctness_sheet.py build <输出 xlsx>          # 生成标注表与答案键（annotation/correctness_key.json）
-  python annotation/build_correctness_sheet.py score <已标注 xlsx>        # 计算裁判与人工的一致性
+  python annotation/build_correctness_sheet.py score <已标注 xlsx> [复核 xlsx]   # 计算裁判与人工的一致性（给出复核表时同时报告复核后结果）
+  python annotation/build_correctness_sheet.py adjudicate <已标注 xlsx> <输出 xlsx>   # 把人工与裁判不一致的条目做成复核表
 """
 import json
 import random
@@ -112,6 +113,54 @@ def build(out_xlsx, seed=2026):
           f"问题类型 {dict(Counter(x['query_type'] for x in picked))}，方法 {dict(Counter(x['method'] for x in picked))}")
 
 
+ADJ_GUIDE = [
+    ("任务", "以下条目中，你第一次的判定与自动裁判的判定不一致。请对照“标注规范”页的标准重新判断，在“复核判定”列填 2、1 或 0，并用一句话写明理由。"),
+    ("说明", "两列已有判定仅供参考，二者都可能出错；最终以规范为准。复核判定可以与两者都不同。"),
+] + GUIDE[1:5]
+
+
+def human_labels(xlsx):
+    rows = list(openpyxl.load_workbook(xlsx, data_only=True)["样本"].iter_rows(values_only=True))[1:]
+    out = {}
+    for r in rows:
+        v = str(r[4]).strip() if r[4] is not None else ""
+        v = v[:-2] if v.endswith(".0") else v
+        if v in LABELS:
+            out[r[0]] = LABELS[v]
+    return out, {r[0]: r for r in rows}
+
+
+def adjudicate(labeled_xlsx, out_xlsx, seed=7):
+    key = json.load(open(KEY_PATH, encoding="utf-8"))
+    hum, rows = human_labels(labeled_xlsx)
+    zh = {"correct": "2 完全正确", "partial": "1 部分正确", "incorrect": "0 错误"}
+    ids = [i for i in hum if key[i]["judge"] != hum[i]]
+    random.Random(seed).shuffle(ids)
+    wb = openpyxl.Workbook()
+    g = wb.active
+    g.title = "复核说明"
+    g.column_dimensions["A"].width = 18
+    g.column_dimensions["B"].width = 110
+    for i, (k, v) in enumerate(ADJ_GUIDE, 1):
+        g.cell(i, 1, k).font = Font(bold=True)
+        g.cell(i, 2, v).alignment = Alignment(wrap_text=True, vertical="top")
+    ws = wb.create_sheet("复核")
+    head = ["编号", "问题", "参考答案", "系统回答", "第一次人工判定", "自动裁判判定", "复核判定(2/1/0)", "理由（必填，一句话）"]
+    widths = [8, 36, 44, 56, 12, 12, 12, 34]
+    for j, (hname, w) in enumerate(zip(head, widths), 1):
+        cell = ws.cell(1, j, hname)
+        cell.font = Font(bold=True)
+        cell.fill = PatternFill("solid", fgColor="FCE4D6")
+        ws.column_dimensions[openpyxl.utils.get_column_letter(j)].width = w
+    for i, cid in enumerate(ids, 2):
+        r = rows[cid]
+        for j, v in enumerate([cid, r[1], r[2], r[3], zh[hum[cid]], zh[key[cid]["judge"]], None, None], 1):
+            ws.cell(i, j, v).alignment = Alignment(wrap_text=True, vertical="top")
+    ws.freeze_panes = "B2"
+    wb.save(out_xlsx)
+    print(f"已生成 {out_xlsx}：{len(ids)} 条分歧")
+
+
 def kappa(pairs, labels):
     n = len(pairs)
     po = sum(a == b for a, b in pairs) / n
@@ -119,27 +168,46 @@ def kappa(pairs, labels):
     return {"n": n, "agreement": po, "cohen_kappa": (po - pe) / (1 - pe) if pe < 1 else float("nan")}
 
 
-def score(xlsx):
-    key = json.load(open(KEY_PATH, encoding="utf-8"))
-    rows = list(openpyxl.load_workbook(xlsx, data_only=True)["样本"].iter_rows(values_only=True))[1:]
-    pairs = []
-    for r in rows:
-        v = str(r[4]).strip() if r[4] is not None else ""
-        v = v[:-2] if v.endswith(".0") else v
-        if r[0] in key and v in LABELS:
-            pairs.append((key[r[0]]["judge"], LABELS[v]))
+def agreement(key, hum):
+    pairs = [(key[i]["judge"], v) for i, v in hum.items() if i in key]
     binary = [(a == "correct", b == "correct") for a, b in pairs]    # 论文主口径：只计完全正确
     lenient = [(a != "incorrect", b != "incorrect") for a, b in pairs]
     res = {"three_class": kappa(pairs, ("correct", "partial", "incorrect")),
            "binary_correct": kappa(binary, (True, False)),
            "binary_not_incorrect": kappa(lenient, (True, False)),
            "confusion_judge_vs_human": {f"{a}->{b}": n for (a, b), n in sorted(Counter(pairs).items())},
-           "unlabeled": len(key) - len(pairs),
-           "note": "按裁判结论分层抽样（各类约 1/3）；拒答类答错限量"}
+           "unlabeled": len(key) - len(pairs)}
+    by_m = {}
+    for i, v in hum.items():   # 各方法“完全正确”的条数：裁判 vs 人工，检查裁判是否偏向某个方法
+        d = by_m.setdefault(key[i]["method"], {"n": 0, "judge_correct": 0, "human_correct": 0})
+        d["n"] += 1
+        d["judge_correct"] += key[i]["judge"] == "correct"
+        d["human_correct"] += v == "correct"
+    res["by_method"] = by_m
+    return res
+
+
+def score(xlsx, adjudicated=None):
+    key = json.load(open(KEY_PATH, encoding="utf-8"))
+    hum, _ = human_labels(xlsx)
+    res = {"first_pass": agreement(key, hum), "note": "按裁判结论分层抽样（各类约 1/3）；拒答类答错限量"}
+    if adjudicated:
+        rows = list(openpyxl.load_workbook(adjudicated, data_only=True)["复核"].iter_rows(values_only=True))[1:]
+        final = dict(hum)
+        changed = 0
+        for r in rows:
+            v = str(r[6]).strip() if r[6] is not None else ""
+            v = v[:-2] if v.endswith(".0") else v
+            if r[0] in final and v in LABELS:
+                changed += final[r[0]] != LABELS[v]
+                final[r[0]] = LABELS[v]
+        res["adjudicated"] = agreement(key, final)
+        res["adjudicated"]["labels_changed_on_review"] = changed
+        res["adjudicated"]["n_reviewed"] = sum(1 for r in rows if str(r[6] or "").strip())
     with open("annotation/correctness_agreement.json", "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False, indent=1)
     print(json.dumps(res, ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":
-    {"build": build, "score": score}[sys.argv[1]](sys.argv[2])
+    {"build": build, "score": score, "adjudicate": adjudicate}[sys.argv[1]](*sys.argv[2:])
