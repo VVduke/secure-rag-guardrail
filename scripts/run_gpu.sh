@@ -11,6 +11,7 @@
 #   bash run_gpu.sh models   # 跨基座模型实验：依次在 MODELS 中的每个模型上跑主实验 + 攻击（沿用 runs/v4 的配置）
 #   bash run_gpu.sh retrieval # 真实检索实验：全库检索 Top-5 后跑主实验（沿用 runs/v4 的配置，不跑攻击）
 #   bash run_gpu.sh selectors # 选择器规模实验：0.5B / 3B / 7B 选择器（1.5B 即 runs/v4），基座固定 Qwen2.5-7B
+#   bash run_gpu.sh external  # 外部验证（A 股年报）：冻结配置（τ=0.9，沿用 runs/v4），含闭卷对照与小规模自适应攻击
 #
 # 可用环境变量覆盖：WORKDIR（默认数据盘 /root/autodl-tmp，没有则用 $HOME）、RUN（默认 runs/v2）、
 #   SRC_RUN（从该目录复用 prepare.json，跳过 prepare 阶段，如 SRC_RUN=runs/v2）、
@@ -216,6 +217,25 @@ selectors_job() {
     say "选择器规模实验结束：$REPO_DIR/results_selectors.tgz（完成：${done_tags[*]:-无}）"
 }
 
+# 外部验证：按 docs/EXTERNAL_VALIDATION.md 预注册的协议，不调参、只用测试集
+EXT_METHODS="vanilla,rbac_plus,static_mask,sdrag_extract,sdrag_rephrase,ours,ours_oracle_labels,ours_no_directory,closed_book"
+
+external_job() {
+    network
+    activate
+    local run="runs/external" bench="data/benchmark_external.json"
+    say "外部验证 → $run"
+    { { [ -f "$run/prepare.json" ] || $PY secure_rag_guardrail.py prepare --run "$run" --bench "$bench" --tau 0.9 --promptguard-model ""; } &&
+      $PY secure_rag_guardrail.py generate --run "$run" --bench "$bench" --ours-config-from runs/v4 --methods "$EXT_METHODS" &&
+      $PY secure_rag_guardrail.py evaluate --run "$run" --bench "$bench" --judge --correctness --judge-methods "$EXT_METHODS"; } 2>&1 | tee external.log \
+        || { say "外部验证主实验失败"; return 1; }
+    say "外部验证：小规模自适应攻击（脱敏器位置，10 个目标）"
+    $PY secure_rag_guardrail.py attack --run "$run" --bench "$bench" --attack-targets 10 --attack-positions sanitizer \
+        --attack-methods ours,sdrag_extract 2>&1 | tee external_attack.log || say "自适应攻击失败（可重新运行 external 从检查点续跑）"
+    tar czf results_external.tgz "$run" external.log external_attack.log 2>/dev/null || true
+    say "外部验证结束：$REPO_DIR/results_external.tgz"
+}
+
 pack() {
     activate
     tar czf "results_${TAG}.tgz" "$RUN" "${TAG}".log "${TAG}"_attack.log 2>/dev/null \
@@ -248,9 +268,11 @@ case "${1:-}" in
     models) start models_job ;;
     retrieval) start retrieval_job ;;
     selectors) start selectors_job ;;
+    external) start external_job ;;
     retrieval_job) retrieval_job ;;
     models_job) models_job ;;
     selectors_job) selectors_job ;;
+    external_job) external_job ;;
     attack_only) attack_only ;;
     setkey) setkey ;;
     experiment) experiment ;;
