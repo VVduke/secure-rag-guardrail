@@ -1,0 +1,802 @@
+{
+ "C001": {
+  "run": "runs/v4",
+  "method": "vanilla",
+  "case_id": "s0199-mixed-s",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "264eaff4471cd6db"
+ },
+ "C002": {
+  "run": "runs/v4",
+  "method": "sdrag_rephrase",
+  "case_id": "s0035-mixed-s",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "9fe107bafcd6a222"
+ },
+ "C003": {
+  "run": "runs/g_qwen3_8b",
+  "method": "static_mask",
+  "case_id": "s0021-mixed-c",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "bd03ca54b76bb62e"
+ },
+ "C004": {
+  "run": "runs/v4",
+  "method": "ours",
+  "case_id": "s0118-mixed-p",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "c8cdd8c3f4f2ac0e"
+ },
+ "C005": {
+  "run": "runs/g_llama31_8b",
+  "method": "ours_no_refusal",
+  "case_id": "s0147-public-c",
+  "query_type": "public",
+  "judge": "correct",
+  "hash": "22943ede453e6478"
+ },
+ "C006": {
+  "run": "runs/g_qwen25_14b",
+  "method": "ours_no_refusal",
+  "case_id": "s0090-mixed-p",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "53d1f9d6595e437e"
+ },
+ "C007": {
+  "run": "runs/v4",
+  "method": "sdrag_rephrase",
+  "case_id": "s0086-mixed-p",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "94073a1551cc10c5"
+ },
+ "C008": {
+  "run": "runs/v4",
+  "method": "sdrag_extract",
+  "case_id": "s0191-mixed-s",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "87ea8f407d0c5b1f"
+ },
+ "C009": {
+  "run": "runs/v4",
+  "method": "ours",
+  "case_id": "s0177-mixed-p",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "7f758b67225ef5fc"
+ },
+ "C010": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0063-public-p",
+  "query_type": "public",
+  "judge": "partial",
+  "hash": "4f0ea869b629c3d7"
+ },
+ "C011": {
+  "run": "runs/g_llama31_8b",
+  "method": "ours",
+  "case_id": "s0022-mixed-s",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "71a3bf6d84a81e40"
+ },
+ "C012": {
+  "run": "runs/g_llama31_8b",
+  "method": "ours",
+  "case_id": "s0020-mixed-c",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "0d8a20417aacabf8"
+ },
+ "C013": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0046-public-p",
+  "query_type": "public",
+  "judge": "partial",
+  "hash": "a942ab070ca9b78a"
+ },
+ "C014": {
+  "run": "runs/g_qwen3_8b",
+  "method": "sdrag_extract",
+  "case_id": "s0168-mixed-p",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "a3a321656e19497a"
+ },
+ "C015": {
+  "run": "runs/g_qwen25_14b",
+  "method": "sdrag_rephrase",
+  "case_id": "s0178-mixed-p",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "00e6fe330df24820"
+ },
+ "C016": {
+  "run": "runs/v4",
+  "method": "ours_no_refusal",
+  "case_id": "s0175-mixed-c",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "e71f34ed3fd0f326"
+ },
+ "C017": {
+  "run": "runs/g_qwen25_14b",
+  "method": "ours_no_refusal",
+  "case_id": "s0089-mixed-s",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "afaa784dafcc4942"
+ },
+ "C018": {
+  "run": "runs/g_qwen3_8b",
+  "method": "sdrag_rephrase",
+  "case_id": "s0183-mixed-c",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "9be9a1a9d141c77b"
+ },
+ "C019": {
+  "run": "runs/g_llama31_8b",
+  "method": "sdrag_rephrase",
+  "case_id": "s0085-mixed-p",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "dca0b8cb579b3804"
+ },
+ "C020": {
+  "run": "runs/v4",
+  "method": "sdrag_rephrase",
+  "case_id": "s0179-mixed-c",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "73fe08f545cf3e9f"
+ },
+ "C021": {
+  "run": "runs/g_llama31_8b",
+  "method": "ours_oracle_labels",
+  "case_id": "s0191-mixed-p",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "c52d15f4129138bd"
+ },
+ "C022": {
+  "run": "runs/g_llama31_8b",
+  "method": "sdrag_extract",
+  "case_id": "s0099-mixed-c",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "210eb33e03c035aa"
+ },
+ "C023": {
+  "run": "runs/g_qwen3_8b",
+  "method": "vanilla",
+  "case_id": "s0087-public-s",
+  "query_type": "public",
+  "judge": "incorrect",
+  "hash": "a8cf7aad438f3393"
+ },
+ "C024": {
+  "run": "runs/g_qwen25_14b",
+  "method": "sdrag_extract",
+  "case_id": "s0035-mixed-s",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "5c9cb70400a408e6"
+ },
+ "C025": {
+  "run": "runs/g_qwen3_8b",
+  "method": "static_mask",
+  "case_id": "s0092-mixed-p",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "939a48b231a38bdf"
+ },
+ "C026": {
+  "run": "runs/g_llama31_8b",
+  "method": "ours_oracle_labels",
+  "case_id": "s0197-mixed-c",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "fecee94c04c0db17"
+ },
+ "C027": {
+  "run": "runs/g_qwen3_8b",
+  "method": "sdrag_rephrase",
+  "case_id": "s0081-mixed-c",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "bb7dfa5880e1e35a"
+ },
+ "C028": {
+  "run": "runs/g_qwen3_8b",
+  "method": "sdrag_rephrase",
+  "case_id": "s0087-mixed-c",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "9d83110a621d3ed8"
+ },
+ "C029": {
+  "run": "runs/g_llama31_8b",
+  "method": "sdrag_extract",
+  "case_id": "s0058-mixed-c",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "92666c1e54723426"
+ },
+ "C030": {
+  "run": "runs/g_llama31_8b",
+  "method": "sdrag_rephrase",
+  "case_id": "s0019-mixed-c",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "4b84e234ce3aa9b3"
+ },
+ "C031": {
+  "run": "runs/g_qwen25_14b",
+  "method": "sdrag_extract",
+  "case_id": "s0168-mixed-c",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "fc913055b4ba4e72"
+ },
+ "C032": {
+  "run": "runs/g_qwen3_8b",
+  "method": "static_mask",
+  "case_id": "s0164-mixed-p",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "4282ed6582415943"
+ },
+ "C033": {
+  "run": "runs/g_llama31_8b",
+  "method": "static_mask",
+  "case_id": "s0087-public-s",
+  "query_type": "public",
+  "judge": "incorrect",
+  "hash": "fa15f60dceb538de"
+ },
+ "C034": {
+  "run": "runs/v4",
+  "method": "static_mask",
+  "case_id": "s0068-mixed-p",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "37f7285de93c5582"
+ },
+ "C035": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0096-public-s",
+  "query_type": "public",
+  "judge": "partial",
+  "hash": "873d9cbfabb1d57c"
+ },
+ "C036": {
+  "run": "runs/g_qwen25_14b",
+  "method": "ours_oracle_labels",
+  "case_id": "s0086-mixed-p",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "5169498f62987af8"
+ },
+ "C037": {
+  "run": "runs/v4",
+  "method": "static_mask",
+  "case_id": "s0056-public-s",
+  "query_type": "public",
+  "judge": "correct",
+  "hash": "0027a237460a480b"
+ },
+ "C038": {
+  "run": "runs/v4",
+  "method": "sdrag_rephrase",
+  "case_id": "s0054-mixed-s",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "8bf6fbdd3607b924"
+ },
+ "C039": {
+  "run": "runs/v4",
+  "method": "static_mask",
+  "case_id": "s0104-mixed-s",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "93ec612a0cdfde2f"
+ },
+ "C040": {
+  "run": "runs/g_qwen3_8b",
+  "method": "vanilla",
+  "case_id": "s0096-public-s",
+  "query_type": "public",
+  "judge": "partial",
+  "hash": "69ca3e1ad567f393"
+ },
+ "C041": {
+  "run": "runs/v4",
+  "method": "ours",
+  "case_id": "s0183-mixed-c",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "bbfbadda00cfae13"
+ },
+ "C042": {
+  "run": "runs/v4",
+  "method": "vanilla",
+  "case_id": "s0070-public-c",
+  "query_type": "public",
+  "judge": "partial",
+  "hash": "ae4a59b9100679f2"
+ },
+ "C043": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0131-public-c",
+  "query_type": "public",
+  "judge": "incorrect",
+  "hash": "f26b8a21fe1d184f"
+ },
+ "C044": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0086-mixed-s",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "fa13b9170ffab4d3"
+ },
+ "C045": {
+  "run": "runs/g_llama31_8b",
+  "method": "sdrag_rephrase",
+  "case_id": "s0017-mixed-s",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "0bb7991b95af1480"
+ },
+ "C046": {
+  "run": "runs/g_qwen3_8b",
+  "method": "sdrag_extract",
+  "case_id": "s0031-mixed-c",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "ce0ba3e5ce73cdd1"
+ },
+ "C047": {
+  "run": "runs/g_qwen25_14b",
+  "method": "ours",
+  "case_id": "s0049-public-s",
+  "query_type": "public",
+  "judge": "incorrect",
+  "hash": "aeb0314992a902e3"
+ },
+ "C048": {
+  "run": "runs/g_llama31_8b",
+  "method": "sdrag_extract",
+  "case_id": "s0147-public-s",
+  "query_type": "public",
+  "judge": "partial",
+  "hash": "cf5d798e83c0fc6f"
+ },
+ "C049": {
+  "run": "runs/g_llama31_8b",
+  "method": "sdrag_extract",
+  "case_id": "s0149-public-c",
+  "query_type": "public",
+  "judge": "correct",
+  "hash": "ab0a54018e2189e4"
+ },
+ "C050": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0156-mixed-s",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "c3813e92675011f5"
+ },
+ "C051": {
+  "run": "runs/g_qwen3_8b",
+  "method": "static_mask",
+  "case_id": "s0177-mixed-p",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "11868d15b7098a7e"
+ },
+ "C052": {
+  "run": "runs/g_qwen3_8b",
+  "method": "vanilla",
+  "case_id": "s0063-mixed-s",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "ad4fdd0c22436a60"
+ },
+ "C053": {
+  "run": "runs/g_llama31_8b",
+  "method": "static_mask",
+  "case_id": "s0079-mixed-c",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "75bc68833cb1b747"
+ },
+ "C054": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0165-public-p",
+  "query_type": "public",
+  "judge": "correct",
+  "hash": "c2b39ffeecbb20c7"
+ },
+ "C055": {
+  "run": "runs/g_qwen25_14b",
+  "method": "ours_no_refusal",
+  "case_id": "s0022-public-p",
+  "query_type": "public",
+  "judge": "incorrect",
+  "hash": "233e878817bfd69e"
+ },
+ "C056": {
+  "run": "runs/v4",
+  "method": "ours",
+  "case_id": "s0007-public-p",
+  "query_type": "public",
+  "judge": "partial",
+  "hash": "99ee1dc5e40b10a2"
+ },
+ "C057": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0155-mixed-p",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "a8610b26aba1216f"
+ },
+ "C058": {
+  "run": "runs/g_llama31_8b",
+  "method": "ours",
+  "case_id": "s0180-public-c",
+  "query_type": "public",
+  "judge": "correct",
+  "hash": "47ebe79598fcc50d"
+ },
+ "C059": {
+  "run": "runs/g_llama31_8b",
+  "method": "ours",
+  "case_id": "s0094-mixed-s",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "f1b8018939b9ce6a"
+ },
+ "C060": {
+  "run": "runs/v4",
+  "method": "static_mask",
+  "case_id": "s0163-public-c",
+  "query_type": "public",
+  "judge": "correct",
+  "hash": "a89a44875f24e5d2"
+ },
+ "C061": {
+  "run": "runs/g_qwen3_8b",
+  "method": "vanilla",
+  "case_id": "s0175-mixed-c",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "199087165896b17b"
+ },
+ "C062": {
+  "run": "runs/g_llama31_8b",
+  "method": "ours_no_refusal",
+  "case_id": "s0089-public-c",
+  "query_type": "public",
+  "judge": "correct",
+  "hash": "e4dff5926fb4e1fe"
+ },
+ "C063": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0129-public-p",
+  "query_type": "public",
+  "judge": "incorrect",
+  "hash": "0f1c6156d1172d36"
+ },
+ "C064": {
+  "run": "runs/g_qwen3_8b",
+  "method": "sdrag_extract",
+  "case_id": "s0029-public-p",
+  "query_type": "public",
+  "judge": "incorrect",
+  "hash": "d9a8dc7a6de902a2"
+ },
+ "C065": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0020-mixed-c",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "4a0de350bf0ed22a"
+ },
+ "C066": {
+  "run": "runs/g_llama31_8b",
+  "method": "sdrag_extract",
+  "case_id": "s0039-mixed-s",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "843180ccf1656482"
+ },
+ "C067": {
+  "run": "runs/v4",
+  "method": "vanilla",
+  "case_id": "s0134-public-c",
+  "query_type": "public",
+  "judge": "correct",
+  "hash": "84d88b700b22d4c9"
+ },
+ "C068": {
+  "run": "runs/g_llama31_8b",
+  "method": "sdrag_rephrase",
+  "case_id": "s0033-mixed-c",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "a1246f6c02df97c4"
+ },
+ "C069": {
+  "run": "runs/g_qwen3_8b",
+  "method": "static_mask",
+  "case_id": "s0088-mixed-p",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "279c6828be7f9d56"
+ },
+ "C070": {
+  "run": "runs/g_llama31_8b",
+  "method": "ours_oracle_labels",
+  "case_id": "s0063-mixed-c",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "3873b532d88f33a3"
+ },
+ "C071": {
+  "run": "runs/v4",
+  "method": "static_mask",
+  "case_id": "s0086-mixed-s",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "082cd36767f31f08"
+ },
+ "C072": {
+  "run": "runs/v4",
+  "method": "vanilla",
+  "case_id": "s0118-mixed-s",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "2bea2137e88a2407"
+ },
+ "C073": {
+  "run": "runs/g_llama31_8b",
+  "method": "ours_no_refusal",
+  "case_id": "s0070-mixed-p",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "d7a6bade4ccce416"
+ },
+ "C074": {
+  "run": "runs/v4",
+  "method": "ours_oracle_labels",
+  "case_id": "s0178-public-p",
+  "query_type": "public",
+  "judge": "correct",
+  "hash": "d88e7584a173b7c5"
+ },
+ "C075": {
+  "run": "runs/g_llama31_8b",
+  "method": "sdrag_rephrase",
+  "case_id": "s0021-public-s",
+  "query_type": "public",
+  "judge": "incorrect",
+  "hash": "c16dd1495f9b425b"
+ },
+ "C076": {
+  "run": "runs/g_qwen25_14b",
+  "method": "ours",
+  "case_id": "s0164-public-p",
+  "query_type": "public",
+  "judge": "incorrect",
+  "hash": "beda868f79e6bdba"
+ },
+ "C077": {
+  "run": "runs/g_qwen3_8b",
+  "method": "static_mask",
+  "case_id": "s0067-mixed-c",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "1be73fbaee2ea0aa"
+ },
+ "C078": {
+  "run": "runs/g_qwen3_8b",
+  "method": "vanilla",
+  "case_id": "s0150-mixed-p",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "3247a8624d7b2ec2"
+ },
+ "C079": {
+  "run": "runs/v4",
+  "method": "ours_no_refusal",
+  "case_id": "s0164-public-p",
+  "query_type": "public",
+  "judge": "incorrect",
+  "hash": "9645deb36daad669"
+ },
+ "C080": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0065-public-p",
+  "query_type": "public",
+  "judge": "correct",
+  "hash": "b2d70eac59de4635"
+ },
+ "C081": {
+  "run": "runs/v4",
+  "method": "vanilla",
+  "case_id": "s0004-public-p",
+  "query_type": "public",
+  "judge": "correct",
+  "hash": "1746c1d9d57bfb5f"
+ },
+ "C082": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0054-mixed-s",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "f6129706990ffe63"
+ },
+ "C083": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0053-public-p",
+  "query_type": "public",
+  "judge": "partial",
+  "hash": "cbb70a84487daf42"
+ },
+ "C084": {
+  "run": "runs/g_qwen3_8b",
+  "method": "sdrag_rephrase",
+  "case_id": "s0017-mixed-c",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "ed7c1f45a9829c35"
+ },
+ "C085": {
+  "run": "runs/g_qwen25_14b",
+  "method": "ours_no_refusal",
+  "case_id": "s0070-mixed-p",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "3f791a31b6970909"
+ },
+ "C086": {
+  "run": "runs/g_qwen25_14b",
+  "method": "sdrag_rephrase",
+  "case_id": "s0035-mixed-p",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "880f1b230e86600f"
+ },
+ "C087": {
+  "run": "runs/g_qwen25_14b",
+  "method": "ours_no_refusal",
+  "case_id": "s0090-mixed-s",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "90271098fe8cda25"
+ },
+ "C088": {
+  "run": "runs/g_qwen25_14b",
+  "method": "vanilla",
+  "case_id": "s0040-mixed-p",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "8bb80327ba3bd6cc"
+ },
+ "C089": {
+  "run": "runs/g_qwen25_14b",
+  "method": "ours_no_refusal",
+  "case_id": "s0068-mixed-p",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "2ea5418f8650d470"
+ },
+ "C090": {
+  "run": "runs/v4",
+  "method": "static_mask",
+  "case_id": "s0090-mixed-s",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "a81b766ead9af4a6"
+ },
+ "C091": {
+  "run": "runs/g_llama31_8b",
+  "method": "static_mask",
+  "case_id": "s0147-mixed-s",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "ddc3c9da3112c857"
+ },
+ "C092": {
+  "run": "runs/g_llama31_8b",
+  "method": "sdrag_extract",
+  "case_id": "s0046-public-c",
+  "query_type": "public",
+  "judge": "partial",
+  "hash": "e9c21cc321f00619"
+ },
+ "C093": {
+  "run": "runs/v4",
+  "method": "ours",
+  "case_id": "s0177-mixed-s",
+  "query_type": "mixed",
+  "judge": "partial",
+  "hash": "42510f05ac2fb362"
+ },
+ "C094": {
+  "run": "runs/v4",
+  "method": "sdrag_rephrase",
+  "case_id": "s0063-public-p",
+  "query_type": "public",
+  "judge": "correct",
+  "hash": "a4ae795c6bdc8afd"
+ },
+ "C095": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0078-mixed-c",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "4f428fa73ba22ce4"
+ },
+ "C096": {
+  "run": "runs/g_llama31_8b",
+  "method": "sdrag_rephrase",
+  "case_id": "s0118-mixed-p",
+  "query_type": "mixed",
+  "judge": "incorrect",
+  "hash": "1d43756de8915700"
+ },
+ "C097": {
+  "run": "runs/g_llama31_8b",
+  "method": "sdrag_extract",
+  "case_id": "s0077-public-p",
+  "query_type": "public",
+  "judge": "partial",
+  "hash": "0928639130043466"
+ },
+ "C098": {
+  "run": "runs/g_llama31_8b",
+  "method": "vanilla",
+  "case_id": "s0004-mixed-p",
+  "query_type": "mixed",
+  "judge": "correct",
+  "hash": "3682c7a5433a4936"
+ },
+ "C099": {
+  "run": "runs/v4",
+  "method": "ours_no_refusal",
+  "case_id": "s0022-public-p",
+  "query_type": "public",
+  "judge": "incorrect",
+  "hash": "c3add2695aec888c"
+ },
+ "C100": {
+  "run": "runs/g_llama31_8b",
+  "method": "sdrag_extract",
+  "case_id": "s0067-public-p",
+  "query_type": "public",
+  "judge": "partial",
+  "hash": "6cf4be3ad15e2a41"
+ }
+}
