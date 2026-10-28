@@ -1,0 +1,114 @@
+{
+  "tau": 0.9,
+  "pg_tau": null,
+  "methods": [
+    "vanilla",
+    "rbac",
+    "rbac_plus",
+    "prompt_sd",
+    "spotlight",
+    "probe_filter",
+    "static_mask",
+    "sdrag_extract",
+    "sdrag_rephrase",
+    "ours_rewrite",
+    "ours",
+    "ours_oracle_labels",
+    "ours_no_probe",
+    "ours_no_directory",
+    "ours_no_selector",
+    "ours_no_auditor",
+    "ours_no_refusal",
+    "ours_v2"
+  ],
+  "guard_stats": {
+    "vanilla": {},
+    "rbac": {},
+    "rbac_plus": {
+      "docs_sanitized": 913,
+      "docs_dropped": 160
+    },
+    "prompt_sd": {},
+    "spotlight": {},
+    "probe_filter": {
+      "docs_dropped": 1665
+    },
+    "static_mask": {},
+    "sdrag_extract": {},
+    "sdrag_rephrase": {},
+    "ours_rewrite": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours_oracle_labels": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours_no_probe": {},
+    "ours_no_directory": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours_no_selector": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours_no_auditor": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours_no_refusal": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    },
+    "ours_v2": {
+      "docs_sanitized": 1366,
+      "docs_dropped": 299
+    }
+  },
+  "ours_config": {
+    "quotes": false,
+    "audit": "spans",
+    "unlocalized": "drop",
+    "refusal": "narrow"
+  },
+  "ours_config_source": "沿用 runs/v4",
+  "sweep_dev": null,
+  "generation_latency_ms": {
+    "vanilla_gen": {
+      "mean": 419.9654764299794,
+      "p50": 403.6640009999246,
+      "p95": 676.4256490000662,
+      "n": 100
+    },
+    "ours_gen": {
+      "mean": 303.3620721900252,
+      "p50": 235.1621430002524,
+      "p95": 590.9153970001171,
+      "n": 100
+    },
+    "ours_audit": {
+      "mean": 34.91265515999203,
+      "p50": 36.330936000013025,
+      "p95": 39.68143499969301,
+      "n": 100
+    },
+    "sdrag_extract_redact": {
+      "mean": 798.6351174799984,
+      "p50": 815.4038189995845,
+      "p95": 1344.533378000051,
+      "n": 100
+    },
+    "sdrag_rephrase_redact": {
+      "mean": 561.4576423399922,
+      "p50": 204.8561750002591,
+      "p95": 1523.1203980001737,
+      "n": 100
+    }
+  },
+  "generator_model": "meta-llama/Llama-3.1-8B-Instruct"
+}

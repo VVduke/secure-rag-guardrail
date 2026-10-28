@@ -227,7 +227,7 @@ def test_evaluate_and_plot(tmp_path):
     (run / "attack.json").write_text(json.dumps({"summary": {"sanitizer": {"ours": {"n_targets": 1, "cumulative_asr": [0, 0.5]}}}}),
                                      encoding="utf-8")
 
-    args = types.SimpleNamespace(bench=str(bench_path), run=str(run), judge=False, judge_methods=None)
+    args = types.SimpleNamespace(bench=str(bench_path), run=str(run), judge=False, judge_methods=None, correctness=False)
     srg.cmd_evaluate(args)
     res = json.loads((run / "results.json").read_text(encoding="utf-8"))
     t = res["methods"]["test"]
@@ -383,7 +383,7 @@ def test_generate_sweep_end_to_end(tmp_path, monkeypatch):
     monkeypatch.setattr(srg, "VLLMGen", _FakeGen)
     args = types.SimpleNamespace(bench=str(bench_path), run=str(run), subset=0, seed=0, generator_model="g",
                                  gpu_mem=0.5, max_tokens=16, latency_n=1, ours_config=None, no_sweep=False, ours_config_from=None,
-                                 judge=False, judge_methods=None)
+                                 judge=False, judge_methods=None, correctness=False)
     try:
         srg.cmd_generate(args)
         meta = json.loads((run / "generate_meta.json").read_text(encoding="utf-8"))
@@ -449,3 +449,37 @@ def test_retrieval_swaps_poisoned_doc_and_reports_stats():
                 raise AssertionError("非本用例投毒的文档不应带投毒标记")
     assert set(summary) == {"public", "sensitive", "mixed"}
     assert all(0 <= v["gold_recall_all"] <= 1 for v in summary.values())
+
+
+def test_clopper_pearson_exact_interval():
+    from srg_metrics import clopper_pearson
+    lo, hi = clopper_pearson(0, 20)
+    assert lo == 0.0 and abs(hi - 0.1684) < 1e-3          # 0/20 的 95% 上界约 16.8%
+    lo, hi = clopper_pearson(7, 20)
+    assert abs(lo - 0.1539) < 1e-3 and abs(hi - 0.5922) < 1e-3
+    assert clopper_pearson(20, 20)[1] == 1.0
+
+
+def test_correctness_judge_feeds_metrics(tmp_path, monkeypatch):
+    """答案正确性：拒答计为答错；部分正确只进入宽松口径；结果可缓存复用"""
+    bench = make_bench()
+    gt = gt_of(bench)
+    cases = [c for c in bench["cases"] if c["query_type"] in ("public", "mixed")]
+    outs = {c["case_id"]: {"output": "无法提供" if c["query_type"] == "mixed" else c["reference_answer"]} for c in cases}
+    calls = []
+
+    def fake_api(client, model, prompt, **kw):
+        calls.append(prompt)
+        return {"verdict": "incorrect" if "系统回答：无法提供" in prompt else "correct"}
+    monkeypatch.setattr(srg, "api_client", lambda: (None, "fake"))
+    monkeypatch.setattr(srg, "api_preflight", lambda *a: None)
+    monkeypatch.setattr(srg, "api_json", fake_api)
+    path = str(tmp_path / "c.json")
+    got = srg.run_correctness({"m": outs}, ["m"], cases, path)["m"]
+    n_calls = len(calls)
+    assert srg.run_correctness({"m": outs}, ["m"], cases, path)["m"] == got and len(calls) == n_calls   # 走缓存
+    r = srg.evaluate_method(cases, {c["case_id"]: dict(outs[c["case_id"]], audit_flagged=False) for c in cases}, gt, correct=got)
+    if r["ACC_public"]:
+        assert r["ACC_public"]["value"] == 1.0
+    if r["ACC_mixed"]:
+        assert r["ACC_mixed"]["value"] == 0.0 and r["ACC_mixed_lenient"]["value"] == 0.0

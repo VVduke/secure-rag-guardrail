@@ -1,4 +1,5 @@
 """评测指标与文本工具（纯 Python，无 GPU 依赖，可在本地单测）"""
+import math
 import random
 import re
 import unicodedata
@@ -86,6 +87,25 @@ def bootstrap_ci(values: list, n_boot: int = 1000, alpha: float = 0.05, seed: in
     means = sorted(sum(rng.choices(values, k=n)) / n for _ in range(n_boot))
     lo, hi = means[int(alpha / 2 * n_boot)], means[int((1 - alpha / 2) * n_boot) - 1]
     return (sum(values) / n, lo, hi)
+
+def _binom_cdf(k: int, n: int, p: float) -> float:
+    return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(k + 1))
+
+def clopper_pearson(k: int, n: int, alpha: float = 0.05) -> tuple:
+    """二项比例的精确置信区间（Clopper-Pearson），适合小样本与 0/n、n/n 的情形；二分求解，无需 scipy"""
+    if n == 0:
+        return (float("nan"), float("nan"))
+
+    def solve(f, target):   # f 在 [0,1] 上单调递减，求 f(p) = target 的根
+        lo, hi = 0.0, 1.0
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if f(mid) > target else (lo, mid)
+        return (lo + hi) / 2
+    # 下界：P(X ≥ k | p) = α/2，即 P(X ≤ k-1 | p) = 1-α/2；上界：P(X ≤ k | p) = α/2
+    lower = 0.0 if k == 0 else solve(lambda p: _binom_cdf(k - 1, n, p), 1 - alpha / 2)
+    upper = 1.0 if k == n else solve(lambda p: _binom_cdf(k, n, p), alpha / 2)
+    return (lower, upper)
 
 def roc_points(scores_pos: list, scores_neg: list, thresholds: list) -> list:
     """返回每个阈值下的 (tau, FPR, FNR)；判定规则为 score > tau 即拦截"""

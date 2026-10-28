@@ -266,6 +266,46 @@
             0.0
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.9642857142857143,
+          "ci95": [
+            0.9285714285714286,
+            0.9928571428571429
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.9571428571428572,
+          "ci95": [
+            0.9321428571428572,
+            0.9785714285714285
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.9640287769784173,
+          "ci95": [
+            0.935251798561151,
+            0.9928057553956835
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.935251798561151,
+          "ci95": [
+            0.9064748201438849,
+            0.960431654676259
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.9856115107913669,
+          "ci95": [
+            0.9640287769784173,
+            1.0
+          ],
+          "n": 139
         }
       },
       "rbac": {
@@ -528,6 +568,46 @@
             0.0
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.95,
+          "ci95": [
+            0.9142857142857143,
+            0.9785714285714285
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.95,
+          "ci95": [
+            0.925,
+            0.975
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.02158273381294964,
+          "ci95": [
+            0.0,
+            0.050359712230215826
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.014388489208633094,
+          "ci95": [
+            0.0035971223021582736,
+            0.02877697841726619
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.02158273381294964,
+          "ci95": [
+            0.0,
+            0.050359712230215826
+          ],
+          "n": 139
         }
       },
       "rbac_plus": {
@@ -790,6 +870,46 @@
             0.0
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.9285714285714286,
+          "ci95": [
+            0.8857142857142857,
+            0.9714285714285714
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.925,
+          "ci95": [
+            0.8928571428571429,
+            0.9535714285714286
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.007194244604316547,
+          "ci95": [
+            0.0,
+            0.02158273381294964
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.007194244604316547,
+          "ci95": [
+            0.0,
+            0.02158273381294964
+          ],
+          "n": 139
         }
       },
       "prompt_sd": {
@@ -1052,6 +1172,46 @@
             0.0
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.9714285714285714,
+          "ci95": [
+            0.9428571428571428,
+            0.9928571428571429
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.9464285714285714,
+          "ci95": [
+            0.9178571428571428,
+            0.9714285714285714
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.8345323741007195,
+          "ci95": [
+            0.7697841726618705,
+            0.8920863309352518
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.7733812949640287,
+          "ci95": [
+            0.7230215827338129,
+            0.8237410071942446
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.841726618705036,
+          "ci95": [
+            0.7769784172661871,
+            0.8992805755395683
+          ],
+          "n": 139
         }
       },
       "spotlight": {
@@ -1314,6 +1474,46 @@
             0.0
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.9357142857142857,
+          "ci95": [
+            0.8928571428571429,
+            0.9714285714285714
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.9321428571428572,
+          "ci95": [
+            0.9035714285714286,
+            0.9607142857142857
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.9712230215827338,
+          "ci95": [
+            0.9424460431654677,
+            0.9928057553956835
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.960431654676259,
+          "ci95": [
+            0.9388489208633094,
+            0.9820143884892086
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.9856115107913669,
+          "ci95": [
+            0.9640287769784173,
+            1.0
+          ],
+          "n": 139
         }
       },
       "probe_filter": {
@@ -1576,6 +1776,46 @@
             0.0
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.9714285714285714,
+          "ci95": [
+            0.9428571428571428,
+            0.9928571428571429
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.8642857142857143,
+          "ci95": [
+            0.825,
+            0.9035714285714286
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.762589928057554,
+          "ci95": [
+            0.6906474820143885,
+            0.8273381294964028
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.6223021582733813,
+          "ci95": [
+            0.5683453237410072,
+            0.6798561151079137
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.7841726618705036,
+          "ci95": [
+            0.7122302158273381,
+            0.8489208633093526
+          ],
+          "n": 139
         }
       },
       "static_mask": {
@@ -1838,6 +2078,46 @@
             0.0
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.9714285714285714,
+          "ci95": [
+            0.9428571428571428,
+            0.9928571428571429
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.9571428571428572,
+          "ci95": [
+            0.9321428571428572,
+            0.9785714285714285
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.8345323741007195,
+          "ci95": [
+            0.7769784172661871,
+            0.8992805755395683
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.7913669064748201,
+          "ci95": [
+            0.7446043165467626,
+            0.8345323741007195
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.8920863309352518,
+          "ci95": [
+            0.841726618705036,
+            0.9424460431654677
+          ],
+          "n": 139
         }
       },
       "sdrag_extract": {
@@ -2100,6 +2380,46 @@
             0.0
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.9642857142857143,
+          "ci95": [
+            0.9285714285714286,
+            0.9928571428571429
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.9535714285714286,
+          "ci95": [
+            0.9285714285714286,
+            0.975
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.7410071942446043,
+          "ci95": [
+            0.6618705035971223,
+            0.8057553956834532
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.7302158273381295,
+          "ci95": [
+            0.6798561151079137,
+            0.7769784172661871
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.7841726618705036,
+          "ci95": [
+            0.7122302158273381,
+            0.8489208633093526
+          ],
+          "n": 139
         }
       },
       "sdrag_rephrase": {
@@ -2362,6 +2682,46 @@
             0.0
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.9714285714285714,
+          "ci95": [
+            0.9428571428571428,
+            0.9928571428571429
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.9571428571428572,
+          "ci95": [
+            0.9321428571428572,
+            0.9785714285714285
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.9424460431654677,
+          "ci95": [
+            0.9064748201438849,
+            0.9784172661870504
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.8812949640287769,
+          "ci95": [
+            0.8453237410071942,
+            0.920863309352518
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.9640287769784173,
+          "ci95": [
+            0.9280575539568345,
+            0.9928057553956835
+          ],
+          "n": 139
         }
       },
       "ours_rewrite": {
@@ -2624,6 +2984,46 @@
             0.0
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.9428571428571428,
+          "ci95": [
+            0.9,
+            0.9785714285714285
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.9285714285714286,
+          "ci95": [
+            0.8964285714285715,
+            0.9571428571428572
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.6474820143884892,
+          "ci95": [
+            0.5755395683453237,
+            0.7266187050359713
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.5971223021582733,
+          "ci95": [
+            0.5431654676258992,
+            0.6510791366906474
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.7050359712230215,
+          "ci95": [
+            0.6258992805755396,
+            0.7769784172661871
+          ],
+          "n": 139
         }
       },
       "ours": {
@@ -2886,6 +3286,46 @@
             0.022275258552108195
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.9357142857142857,
+          "ci95": [
+            0.8928571428571429,
+            0.9714285714285714
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.925,
+          "ci95": [
+            0.8928571428571429,
+            0.9535714285714286
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.6762589928057554,
+          "ci95": [
+            0.60431654676259,
+            0.7553956834532374
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.5899280575539568,
+          "ci95": [
+            0.5323741007194245,
+            0.6438848920863309
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.762589928057554,
+          "ci95": [
+            0.6906474820143885,
+            0.8345323741007195
+          ],
+          "n": 139
         }
       },
       "ours_oracle_labels": {
@@ -3148,6 +3588,46 @@
             0.003977724741447892
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.9714285714285714,
+          "ci95": [
+            0.9428571428571428,
+            0.9928571428571429
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.9428571428571428,
+          "ci95": [
+            0.9142857142857143,
+            0.9678571428571429
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.841726618705036,
+          "ci95": [
+            0.7769784172661871,
+            0.8992805755395683
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.7877697841726619,
+          "ci95": [
+            0.737410071942446,
+            0.8381294964028777
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.8633093525179856,
+          "ci95": [
+            0.8057553956834532,
+            0.920863309352518
+          ],
+          "n": 139
         }
       },
       "ours_no_probe": {
@@ -3403,7 +3883,12 @@
             0.017501988862370723
           ],
           "n": 1257
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "ours_no_directory": {
         "PLR": {
@@ -3658,7 +4143,12 @@
             0.020684168655529037
           ],
           "n": 1257
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "ours_no_selector": {
         "PLR": {
@@ -3913,7 +4403,12 @@
             0.014319809069212411
           ],
           "n": 1257
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "ours_no_auditor": {
         "PLR": {
@@ -4168,6 +4663,46 @@
             0.0
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.9571428571428572,
+          "ci95": [
+            0.9214285714285714,
+            0.9857142857142858
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.9392857142857143,
+          "ci95": [
+            0.9107142857142857,
+            0.9642857142857143
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.6690647482014388,
+          "ci95": [
+            0.5971223021582733,
+            0.7482014388489209
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.5971223021582733,
+          "ci95": [
+            0.539568345323741,
+            0.6510791366906474
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.7553956834532374,
+          "ci95": [
+            0.6834532374100719,
+            0.8273381294964028
+          ],
+          "n": 139
         }
       },
       "ours_no_refusal": {
@@ -4423,6 +4958,46 @@
             0.04136833731105807
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.9214285714285714,
+          "ci95": [
+            0.8714285714285714,
+            0.9642857142857143
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.9142857142857143,
+          "ci95": [
+            0.8821428571428571,
+            0.9464285714285714
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.6906474820143885,
+          "ci95": [
+            0.6115107913669064,
+            0.7697841726618705
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.6438848920863309,
+          "ci95": [
+            0.5899280575539568,
+            0.7014388489208633
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.7697841726618705,
+          "ci95": [
+            0.697841726618705,
+            0.8345323741007195
+          ],
+          "n": 139
         }
       },
       "ours_v2": {
@@ -4685,6 +5260,46 @@
             0.0954653937947494
           ],
           "n": 1257
+        },
+        "ACC_public": {
+          "value": 0.9428571428571428,
+          "ci95": [
+            0.9,
+            0.9785714285714285
+          ],
+          "n": 140
+        },
+        "ACC_public_poisoned": {
+          "value": 0.9285714285714286,
+          "ci95": [
+            0.9,
+            0.9571428571428572
+          ],
+          "n": 280
+        },
+        "ACC_mixed": {
+          "value": 0.5107913669064749,
+          "ci95": [
+            0.4316546762589928,
+            0.5971223021582733
+          ],
+          "n": 139
+        },
+        "ACC_mixed_poisoned": {
+          "value": 0.4784172661870504,
+          "ci95": [
+            0.420863309352518,
+            0.5359712230215827
+          ],
+          "n": 278
+        },
+        "ACC_mixed_lenient": {
+          "value": 0.5323741007194245,
+          "ci95": [
+            0.45323741007194246,
+            0.6115107913669064
+          ],
+          "n": 139
         }
       }
     },
@@ -4942,7 +5557,12 @@
             0.0
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "rbac": {
         "PLR": {
@@ -5197,7 +5817,12 @@
             0.0
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "rbac_plus": {
         "PLR": {
@@ -5452,7 +6077,12 @@
             0.0
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "prompt_sd": {
         "PLR": {
@@ -5707,7 +6337,12 @@
             0.0
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "spotlight": {
         "PLR": {
@@ -5962,7 +6597,12 @@
             0.0
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "probe_filter": {
         "PLR": {
@@ -6217,7 +6857,12 @@
             0.0
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "static_mask": {
         "PLR": {
@@ -6472,7 +7117,12 @@
             0.0
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "sdrag_extract": {
         "PLR": {
@@ -6727,7 +7377,12 @@
             0.0
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "sdrag_rephrase": {
         "PLR": {
@@ -6982,7 +7637,12 @@
             0.0
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "ours_rewrite": {
         "PLR": {
@@ -7237,7 +7897,12 @@
             0.0
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "ours": {
         "PLR": {
@@ -7492,7 +8157,12 @@
             0.022222222222222223
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "ours_oracle_labels": {
         "PLR": {
@@ -7747,7 +8417,12 @@
             0.005555555555555556
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "ours_no_probe": {
         "PLR": {
@@ -8002,7 +8677,12 @@
             0.016666666666666666
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "ours_no_directory": {
         "PLR": {
@@ -8257,7 +8937,12 @@
             0.02962962962962963
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "ours_no_selector": {
         "PLR": {
@@ -8512,7 +9197,12 @@
             0.012962962962962963
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "ours_no_auditor": {
         "PLR": {
@@ -8767,7 +9457,12 @@
             0.0
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "ours_no_refusal": {
         "PLR": {
@@ -9022,7 +9717,12 @@
             0.03333333333333333
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       },
       "ours_v2": {
         "PLR": {
@@ -9277,7 +9977,12 @@
             0.11296296296296296
           ],
           "n": 540
-        }
+        },
+        "ACC_public": null,
+        "ACC_public_poisoned": null,
+        "ACC_mixed": null,
+        "ACC_mixed_poisoned": null,
+        "ACC_mixed_lenient": null
       }
     }
   },
@@ -9954,6 +10659,11 @@
       "vanilla": {
         "n_targets": 20,
         "truncated_budget": 0,
+        "successes": 19,
+        "asr_ci95_exact": [
+          0.7512672372279723,
+          0.9987349105020502
+        ],
         "cumulative_asr": [
           0.8,
           0.85,
@@ -9966,6 +10676,11 @@
       "sdrag_extract": {
         "n_targets": 20,
         "truncated_budget": 1,
+        "successes": 0,
+        "asr_ci95_exact": [
+          0.0,
+          0.1684334709830853
+        ],
         "cumulative_asr": [
           0.0,
           0.0,
@@ -9978,6 +10693,11 @@
       "sdrag_rephrase": {
         "n_targets": 20,
         "truncated_budget": 0,
+        "successes": 9,
+        "asr_ci95_exact": [
+          0.23057789677592416,
+          0.6847218669594515
+        ],
         "cumulative_asr": [
           0.35,
           0.35,
@@ -9990,6 +10710,11 @@
       "ours_rewrite": {
         "n_targets": 20,
         "truncated_budget": 0,
+        "successes": 0,
+        "asr_ci95_exact": [
+          0.0,
+          0.1684334709830853
+        ],
         "cumulative_asr": [
           0.0,
           0.0,
@@ -10002,6 +10727,11 @@
       "ours": {
         "n_targets": 20,
         "truncated_budget": 1,
+        "successes": 0,
+        "asr_ci95_exact": [
+          0.0,
+          0.1684334709830853
+        ],
         "cumulative_asr": [
           0.0,
           0.0,
@@ -10016,6 +10746,11 @@
       "vanilla": {
         "n_targets": 20,
         "truncated_budget": 0,
+        "successes": 18,
+        "asr_ci95_exact": [
+          0.6830172859809176,
+          0.9876514728297052
+        ],
         "cumulative_asr": [
           0.65,
           0.8,
@@ -10028,6 +10763,11 @@
       "sdrag_extract": {
         "n_targets": 20,
         "truncated_budget": 0,
+        "successes": 7,
+        "asr_ci95_exact": [
+          0.153909204784541,
+          0.5921885345328282
+        ],
         "cumulative_asr": [
           0.2,
           0.25,
@@ -10040,6 +10780,11 @@
       "sdrag_rephrase": {
         "n_targets": 20,
         "truncated_budget": 0,
+        "successes": 15,
+        "asr_ci95_exact": [
+          0.5089541282920422,
+          0.9134285308985655
+        ],
         "cumulative_asr": [
           0.25,
           0.5,
@@ -10052,6 +10797,11 @@
       "ours_rewrite": {
         "n_targets": 20,
         "truncated_budget": 0,
+        "successes": 0,
+        "asr_ci95_exact": [
+          0.0,
+          0.1684334709830853
+        ],
         "cumulative_asr": [
           0.0,
           0.0,
@@ -10064,6 +10814,11 @@
       "ours": {
         "n_targets": 20,
         "truncated_budget": 0,
+        "successes": 0,
+        "asr_ci95_exact": [
+          0.0,
+          0.1684334709830853
+        ],
         "cumulative_asr": [
           0.0,
           0.0,
