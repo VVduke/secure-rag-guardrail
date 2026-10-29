@@ -12,6 +12,8 @@ from front_back import (ABSTRACT_CN, ABSTRACT_EN, CH6, CH123, KEYWORDS_CN, KEYWO
                         REFS, VERIFIED)
 
 R = '<w:r><w:rPr>{rpr}<w:rtl w:val="0"/></w:rPr><w:t xml:space="preserve">{t}</w:t></w:r>'
+FIGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "figs")
+IMAGES = []   # (rId, 文件名)
 _id = [9000]
 ORDER = []   # 引用的首次出现顺序
 
@@ -71,6 +73,43 @@ def table(head, rows, total=9000):
             f'</w:tblPr><w:tblGrid>{grid}</w:tblGrid>{trs}</w:tbl>')
 
 
+def image(name, width_cm, caption):
+    from PIL import Image
+    w, h = Image.open(os.path.join(FIGS, f"{name}.png")).size
+    cx = int(width_cm * 360000)
+    cy = int(cx * h / w)
+    rid, n = f"rIdFig{len(IMAGES) + 1}", len(IMAGES) + 1
+    IMAGES.append((rid, f"{name}.png"))
+    drawing = (f'<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="{cx}" cy="{cy}"/>'
+               f'<wp:docPr id="{900 + n}" name="{name}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>'
+               f'<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic>'
+               f'<pic:nvPicPr><pic:cNvPr id="{900 + n}" name="{name}.png"/><pic:cNvPicPr/></pic:nvPicPr>'
+               f'<pic:blipFill><a:blip r:embed="{rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+               f'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
+               f'</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>')
+    pic = (f'<w:p><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="0"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/><w:rPr/></w:pPr>'
+           f'<w:r>{drawing}</w:r></w:p>')
+    cap = para(caption, '<w:spacing w:before="60" w:after="160"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>', size=18)
+    return pic + cap
+
+
+def add_media(unpacked):
+    import shutil
+    os.makedirs(f"{unpacked}/word/media", exist_ok=True)
+    rels_path = f"{unpacked}/word/_rels/document.xml.rels"
+    rels = open(rels_path, encoding="utf-8").read()
+    for rid, fn in IMAGES:
+        shutil.copy(os.path.join(FIGS, fn), f"{unpacked}/word/media/{fn}")
+        if f'Id="{rid}"' not in rels:
+            rels = rels.replace("</Relationships>", f'<Relationship Id="{rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/{fn}"/></Relationships>')
+    open(rels_path, "w", encoding="utf-8").write(rels)
+    ct_path = f"{unpacked}/[Content_Types].xml"
+    ct = open(ct_path, encoding="utf-8").read()
+    if 'Extension="png"' not in ct:
+        ct = ct.replace("<Default ", '<Default ContentType="image/png" Extension="png"/><Default ', 1)
+    open(ct_path, "w", encoding="utf-8").write(ct)
+
+
 LI = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:ind w:left="720" w:hanging="360"/>'
 
 
@@ -86,6 +125,8 @@ def render(items):
             out.append(para(it[1], LI))
         elif kind == "fig":
             out.append(para(it[1], '<w:jc w:val="center"/>'))
+        elif kind == "img":
+            out.append(image(it[1], it[2], it[3]))
         elif kind == "cap":
             out.append(para(it[1], '<w:keepNext/><w:spacing w:before="120" w:after="60"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>', bold=True, size=20))
         elif kind == "table":
@@ -127,6 +168,7 @@ def main(unpacked):
         pos = e
     out.append(x[pos:])
     open(path, "w", encoding="utf-8").write("".join(out))
+    add_media(unpacked)
     unverified = [i + 1 for i, k in enumerate(ORDER) if k not in VERIFIED]
     print(f"已写入；参考文献 {len(ORDER)} 条，未在线核对的编号：{unverified}；未被引用的条目：{sorted(set(REFS) - set(ORDER))}")
 
