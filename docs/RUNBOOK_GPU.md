@@ -85,3 +85,15 @@ git add runs/main runs_main.log runs_attack.log && git commit -m "Add main run r
 推送失败时打包下载：`tar czf results.tgz runs/main *.log`。
 
 **确认结果已在 GitHub 或本机之后再释放机器**，多数平台释放后会清空磁盘。
+
+## 10. 外部验证启动时报显存预算不足
+
+若报 `Free memory on device ... is less than desired GPU memory utilization`，表示启动时的空闲显存小于 vLLM 请求的预算。`--gpu-mem` 按 GPU **总显存**计算：例如总计 79.25 GiB、空闲 60.35 GiB 时，默认 0.8 需要 63.4 GiB，会在模型加载前退出。先用 `nvidia-smi` 检查占用；空闲显存保持上述水平时，可将预算设为 0.7（约 55.48 GiB）。
+
+`external` 支持用 `GPU_MEM` 覆盖 prepare / generate 的预算，用 `ATTACK_GPU_MEM` 单独覆盖攻击阶段的预算（默认 0.55，需给探针和选择器留空间）：
+
+```bash
+GPU_MEM=0.7 SESSION=external_retry bash scripts/run_gpu.sh external
+```
+
+新会话名可避开上一次失败后仍保留的 `exp` 会话；需先确认旧任务已经停止。已有 `runs/external/prepare.json` 时会跳过 prepare，攻击阶段会尝试从已有检查点继续。

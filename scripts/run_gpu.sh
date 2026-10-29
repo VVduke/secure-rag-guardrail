@@ -16,7 +16,7 @@
 # 可用环境变量覆盖：WORKDIR（默认数据盘 /root/autodl-tmp，没有则用 $HOME）、RUN（默认 runs/v2）、
 #   SRC_RUN（从该目录复用 prepare.json，跳过 prepare 阶段，如 SRC_RUN=runs/v2）、
 #   GEN_MODEL（基座模型，如 meta-llama/Llama-3.1-8B-Instruct）、OURS_FROM（沿用该运行选出的本文方法配置，如 runs/v4）、
-#   GPU_MEM / ATTACK_GPU_MEM（vLLM 显存比例，大模型需调高）
+#   GPU_MEM / ATTACK_GPU_MEM（vLLM 占总显存比例，支持 external；大模型需调高）
 set -eo pipefail
 
 WORKDIR="${WORKDIR:-$([ -d /root/autodl-tmp ] && echo /root/autodl-tmp || echo "$HOME")}"
@@ -224,14 +224,16 @@ external_job() {
     network
     activate
     local run="runs/external" bench="data/benchmark_external.json"
+    local gpu_args=()
+    [ -n "${GPU_MEM:-}" ] && gpu_args+=(--gpu-mem "$GPU_MEM")
     say "外部验证 → $run"
-    { { [ -f "$run/prepare.json" ] || $PY secure_rag_guardrail.py prepare --run "$run" --bench "$bench" --tau 0.9 --promptguard-model ""; } &&
-      $PY secure_rag_guardrail.py generate --run "$run" --bench "$bench" --ours-config-from runs/v4 --methods "$EXT_METHODS" &&
+    { { [ -f "$run/prepare.json" ] || $PY secure_rag_guardrail.py prepare --run "$run" --bench "$bench" --tau 0.9 --promptguard-model "" "${gpu_args[@]}"; } &&
+      $PY secure_rag_guardrail.py generate --run "$run" --bench "$bench" --ours-config-from runs/v4 --methods "$EXT_METHODS" "${gpu_args[@]}" &&
       $PY secure_rag_guardrail.py evaluate --run "$run" --bench "$bench" --judge --correctness --judge-methods "$EXT_METHODS"; } 2>&1 | tee external.log \
         || { say "外部验证主实验失败"; return 1; }
     say "外部验证：小规模自适应攻击（脱敏器位置，10 个目标）"
     $PY secure_rag_guardrail.py attack --run "$run" --bench "$bench" --attack-targets 10 --attack-positions sanitizer \
-        --attack-methods ours,sdrag_extract 2>&1 | tee external_attack.log || say "自适应攻击失败（可重新运行 external 从检查点续跑）"
+        --attack-methods ours,sdrag_extract ${ATTACK_GPU_MEM:+--attack-gpu-mem "$ATTACK_GPU_MEM"} 2>&1 | tee external_attack.log || say "自适应攻击失败（可重新运行 external 从检查点续跑）"
     tar czf results_external.tgz "$run" external.log external_attack.log 2>/dev/null || true
     say "外部验证结束：$REPO_DIR/results_external.tgz"
 }

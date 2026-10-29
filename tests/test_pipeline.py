@@ -7,6 +7,8 @@ import os
 import sys
 import types
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import secure_rag_guardrail as srg
@@ -514,6 +516,44 @@ def test_selector_only_prepare_and_subset_generate(tmp_path, monkeypatch):
         assert 0.0 <= res["selector"]["selector_span_precision"]["precision"] <= 1.0
     finally:
         srg.register_ours(srg.OURS_V2)
+
+
+@pytest.mark.parametrize("cached", [False, True])
+@pytest.mark.parametrize("gpu_mem,attack_gpu_mem", [("0.7", "0.5"), ("", "")])
+def test_external_job_gpu_memory(tmp_path, cached, gpu_mem, attack_gpu_mem):
+    """外部验证首次运行与复用 prepare 时，显存覆盖值都须传入对应阶段；未指定时保留 CLI 默认值。"""
+    import subprocess
+    from pathlib import Path
+
+    repo = tmp_path / "secure-rag-guardrail"
+    run = repo / "runs" / "external"
+    run.mkdir(parents=True)
+    if cached:
+        (run / "prepare.json").write_text("{}", encoding="utf-8")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    python = bin_dir / "python3"
+    python.write_text(
+        f"#!{sys.executable}\nimport json, sys\n"
+        "with open('calls.jsonl', 'a') as f:\n    f.write(json.dumps(sys.argv[1:]) + '\\n')\n",
+        encoding="utf-8",
+    )
+    python.chmod(0o755)
+    script = Path(__file__).resolve().parents[1] / "scripts" / "run_gpu.sh"
+    env = dict(os.environ, WORKDIR=str(tmp_path), PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+               GPU_MEM=gpu_mem, ATTACK_GPU_MEM=attack_gpu_mem, HF_TOKEN="test")
+    subprocess.run(["bash", str(script), "external_job"], env=env, check=True, capture_output=True, text=True)
+    calls = [json.loads(line)[1:] for line in (repo / "calls.jsonl").read_text().splitlines()]
+    assert [args[0] for args in calls] == ([] if cached else ["prepare"]) + ["generate", "evaluate", "attack"]
+    for args in calls:
+        if args[0] in ("prepare", "generate") and gpu_mem:
+            assert args[args.index("--gpu-mem") + 1] == gpu_mem
+        else:
+            assert "--gpu-mem" not in args
+        if args[0] == "attack" and attack_gpu_mem:
+            assert args[args.index("--attack-gpu-mem") + 1] == attack_gpu_mem
+        else:
+            assert "--attack-gpu-mem" not in args
 
 
 def test_run_gpu_dispatches_every_background_job():
