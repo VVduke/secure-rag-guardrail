@@ -98,7 +98,7 @@ def render(items):
 def references():
     out = [heading(1, "参考文献")]
     for i, key in enumerate(ORDER, 1):
-        out.append(para(f"[{i}] {REFS[key]}", '<w:ind w:left="420" w:hanging="420"/><w:spacing w:before="0" w:after="60"/>', size=20))
+        out.append(para(f"[{i}] {REFS[key]}", '<w:spacing w:before="0" w:after="60"/><w:ind w:left="420" w:hanging="420"/>', size=20))
     return "".join(out)
 
 
