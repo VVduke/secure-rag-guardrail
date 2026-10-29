@@ -1,60 +1,122 @@
-"""把改写后的摘要、第 1–6 章与参考文献写入原论文的 document.xml，沿用原文样式；原稿不改动。
-引用写作 {key}，按全文首次出现的顺序编号为 [n]，并据此生成参考文献列表。
+"""按《电信科学》稿件格式要求生成投稿稿：沿用原论文 docx 的样式，替换前置部分、正文、参考文献并追加作者简介；原稿不改动。
+文本标记：‹x› 为斜体变量，_{x} 为下标（正体）；τ、κ 自动斜体；{key} 为引用，按全文首次出现顺序编号为 [n]。
+("eq", 表达式) 生成 Word 公式（OMML），单字母变量斜体、多字母函数名与下标正体，右侧全角括号编号。
 用法：python paper/build_docx.py <解包目录>"""
 import os
 import re
+import shutil
 import sys
 from xml.sax.saxutils import escape
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 from ch45 import CH4, CH5  # noqa: E402
-from front_back import (ABSTRACT_CN, ABSTRACT_EN, CH6, CH123, KEYWORDS_CN, KEYWORDS_EN,  # noqa: E402
-                        REFS, VERIFIED)
+import front_back as F  # noqa: E402
 
-R = '<w:r><w:rPr>{rpr}<w:rtl w:val="0"/></w:rPr><w:t xml:space="preserve">{t}</w:t></w:r>'
-FIGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "figs")
+FIGS = os.path.join(HERE, "figs")
 IMAGES = []   # (rId, 文件名)
-_id = [9000]
-ORDER = []   # 引用的首次出现顺序
+ORDER = []    # 引用的首次出现顺序
+_bm = [9000]
+_eqno = [0]
 
 
+# ---------------------------------------------------------------- 文本与行内格式
 def cite(text):
     def num(m):
         key = m.group(1)
-        if key not in REFS:
+        if key not in F.REFS:
             raise KeyError(f"未定义的引用：{key}")
         if key not in ORDER:
             ORDER.append(key)
         return f"[{ORDER.index(key) + 1}]"
-    text = re.sub(r"\{(\w+)\}", num, text)
-    return re.sub(r"\]\[", ",", text)   # 相邻引用合并为 [1,2]
+    return re.sub(r"\]\[", ",", re.sub(r"(?<!_)\{([a-z]\w*)\}", num, text))
 
 
-def run(text, bold=False, size=None):
-    rpr = ('<w:b w:val="1"/><w:bCs w:val="1"/>' if bold else "") + (f'<w:sz w:val="{size}"/><w:szCs w:val="{size}"/>' if size else "")
-    return R.format(rpr=rpr, t=escape(text))
+def run(text, bold=False, size=None, italic=False, vert=None):
+    rpr = ('<w:b w:val="1"/><w:bCs w:val="1"/>' if bold else "") + ('<w:i w:val="1"/><w:iCs w:val="1"/>' if italic else "")
+    rpr += f'<w:sz w:val="{size}"/><w:szCs w:val="{size}"/>' if size else ""
+    rpr += f'<w:vertAlign w:val="{vert}"/>' if vert else ""
+    return f'<w:r><w:rPr>{rpr}<w:rtl w:val="0"/></w:rPr><w:t xml:space="preserve">{escape(text)}</w:t></w:r>'
+
+
+TOKEN = re.compile(r"‹([^›]+)›|_\{((?:[^{}]|‹[^›]*›)+)\}|([τκ])")
+
+
+def runs(text, bold=False, size=None):
+    """把带标记的文本切成若干 w:r：‹x› 斜体、_{x} 下标、τ/κ 斜体；下标内允许 ‹x›"""
+    out, pos = [], 0
+    for m in TOKEN.finditer(text):
+        if m.start() > pos:
+            out.append(run(text[pos:m.start()], bold, size))
+        ital, sub, greek = m.groups()
+        if ital or greek:
+            out.append(run(ital or greek, bold, size, italic=True))
+        else:
+            for part in re.split(r"(‹[^›]+›)", sub):
+                if part:
+                    out.append(run(part.strip("‹›"), bold, size, italic=part.startswith("‹"), vert="subscript"))
+        pos = m.end()
+    if pos < len(text):
+        out.append(run(text[pos:], bold, size))
+    return "".join(out)
 
 
 def para(text, ppr="", bold=False, size=None):
-    return f"<w:p><w:pPr>{ppr}<w:rPr/></w:pPr>{run(cite(text), bold, size)}</w:p>"
+    return f"<w:p><w:pPr>{ppr}<w:rPr/></w:pPr>{runs(cite(text), bold, size)}</w:p>"
 
 
-def labeled(label, sep, text, label_size=None):
-    return f"<w:p><w:pPr><w:rPr/></w:pPr>{run(label, True, label_size)}{run(sep, bool(label_size))}{run(text)}</w:p>"
+def labeled(label, text, sep="：", size=None):
+    return (f'<w:p><w:pPr><w:ind w:left="0" w:firstLine="0"/><w:rPr/></w:pPr>'
+            f'{run(label, True, size)}{run(sep, True, size)}{runs(text, size=size)}</w:p>')
+
+
+def centered(text, bold=False, size=None, style=None):
+    ps = f'<w:pStyle w:val="{style}"/>' if style else ""
+    return f'<w:p><w:pPr>{ps}<w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/><w:rPr/></w:pPr>{runs(text, bold, size)}</w:p>'
 
 
 def heading(level, text):
-    _id[0] += 1
-    bm = f'<w:bookmarkStart w:colFirst="0" w:colLast="0" w:name="_rw_{_id[0]}" w:id="{_id[0]}"/><w:bookmarkEnd w:id="{_id[0]}"/>'
-    r = run(text, bold=level < 3, size=24 if level == 1 else None)
-    return f'<w:p><w:pPr><w:pStyle w:val="Heading{level}"/><w:rPr/></w:pPr>{bm}{r}</w:p>'
+    _bm[0] += 1
+    bm = f'<w:bookmarkStart w:colFirst="0" w:colLast="0" w:name="_rw_{_bm[0]}" w:id="{_bm[0]}"/><w:bookmarkEnd w:id="{_bm[0]}"/>'
+    return (f'<w:p><w:pPr><w:pStyle w:val="Heading{level}"/><w:rPr/></w:pPr>{bm}'
+            f'{runs(text, bold=level < 3, size=24 if level == 1 else None)}</w:p>')
 
 
+# ---------------------------------------------------------------- 公式（OMML）
+def m_run(text, upright=False):
+    sty = '<m:rPr><m:sty m:val="p"/></m:rPr>' if upright else ""
+    return (f'<m:r>{sty}<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr>'
+            f'<m:t xml:space="preserve">{escape(text)}</m:t></m:r>')
+
+
+def omml(expr):
+    out = []
+    for m in re.finditer(r"([A-Za-z])_([A-Za-z]+)|([A-Za-z]{2,})|([A-Za-z])|(\s+)|(.)", expr):
+        base, sub, word, var, _space, sym = m.groups()
+        if base:
+            out.append(f"<m:sSub><m:e>{m_run(base)}</m:e><m:sub>{m_run(sub, upright=True)}</m:sub></m:sSub>")
+        elif word:
+            out.append(m_run(word, upright=True))
+        elif var:
+            out.append(m_run(var))
+        elif sym:
+            out.append(m_run({"，": ",   "}.get(sym, sym), upright=True))
+    return "<m:oMath>" + "".join(out) + "</m:oMath>"
+
+
+def equation(expr):
+    _eqno[0] += 1
+    tabs = '<w:tabs><w:tab w:val="center" w:pos="4680"/><w:tab w:val="right" w:pos="9360"/></w:tabs>'
+    return (f'<w:p><w:pPr>{tabs}<w:spacing w:before="60" w:after="60"/><w:ind w:left="0" w:firstLine="0"/><w:rPr/></w:pPr>'
+            f'<w:r><w:tab/></w:r>{omml(expr)}<w:r><w:tab/></w:r>{run(f"（{_eqno[0]}）")}</w:p>')
+
+
+# ---------------------------------------------------------------- 三线表（无竖线，表头下一条细线）
 def cell(text, width, header=False):
-    shade = '<w:shd w:val="clear" w:color="auto" w:fill="DDEBF7"/>' if header else ""
-    return (f'<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{shade}</w:tcPr>'
-            f'<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/><w:rPr/></w:pPr>'
-            f'{run(text, bold=header, size=18)}</w:p></w:tc>')
+    borders = '<w:tcBorders><w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/></w:tcBorders>' if header else ""
+    return (f'<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{borders}</w:tcPr>'
+            f'<w:p><w:pPr><w:spacing w:before="20" w:after="20"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/><w:rPr/></w:pPr>'
+            f'{runs(text, bold=header, size=18)}</w:p></w:tc>')
 
 
 def table(head, rows, total=9000):
@@ -62,8 +124,10 @@ def table(head, rows, total=9000):
     rest = (total - first) // (len(head) - 1)
     widths = [first] + [rest] * (len(head) - 1)
     widths[-1] += total - sum(widths)
-    b = '<w:{0} w:val="single" w:sz="4" w:space="0" w:color="808080"/>'
-    borders = "".join(b.format(x) for x in ("top", "left", "bottom", "right", "insideH", "insideV"))
+    thick = '<w:{0} w:val="single" w:sz="12" w:space="0" w:color="000000"/>'
+    none = '<w:{0} w:val="nil"/>'
+    borders = (thick.format("top") + none.format("left") + thick.format("bottom") + none.format("right")
+               + none.format("insideH") + none.format("insideV"))
     grid = "".join(f'<w:gridCol w:w="{w}"/>' for w in widths)
     trs = "<w:tr><w:trPr><w:tblHeader/></w:trPr>" + "".join(cell(h, w, True) for h, w in zip(head, widths)) + "</w:tr>"
     for r in rows:
@@ -73,12 +137,14 @@ def table(head, rows, total=9000):
             f'</w:tblPr><w:tblGrid>{grid}</w:tblGrid>{trs}</w:tbl>')
 
 
+# ---------------------------------------------------------------- 图
 def image(name, width_cm, caption):
     from PIL import Image
     w, h = Image.open(os.path.join(FIGS, f"{name}.png")).size
     cx = int(width_cm * 360000)
     cy = int(cx * h / w)
-    rid, n = f"rIdFig{len(IMAGES) + 1}", len(IMAGES) + 1
+    n = len(IMAGES) + 1
+    rid = f"rIdFig{n}"
     IMAGES.append((rid, f"{name}.png"))
     drawing = (f'<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="{cx}" cy="{cy}"/>'
                f'<wp:docPr id="{900 + n}" name="{name}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>'
@@ -89,12 +155,10 @@ def image(name, width_cm, caption):
                f'</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>')
     pic = (f'<w:p><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="0"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/><w:rPr/></w:pPr>'
            f'<w:r>{drawing}</w:r></w:p>')
-    cap = para(caption, '<w:spacing w:before="60" w:after="160"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>', size=18)
-    return pic + cap
+    return pic + para(caption, '<w:spacing w:before="60" w:after="160"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>', size=18)
 
 
 def add_media(unpacked):
-    import shutil
     os.makedirs(f"{unpacked}/word/media", exist_ok=True)
     rels_path = f"{unpacked}/word/_rels/document.xml.rels"
     rels = open(rels_path, encoding="utf-8").read()
@@ -110,7 +174,9 @@ def add_media(unpacked):
     open(ct_path, "w", encoding="utf-8").write(ct)
 
 
+# ---------------------------------------------------------------- 组装
 LI = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:ind w:left="720" w:hanging="360"/>'
+BLANK = '<w:p><w:pPr><w:rPr/></w:pPr></w:p>'
 
 
 def render(items):
@@ -123,8 +189,8 @@ def render(items):
             out.append(para(it[1]))
         elif kind == "li":
             out.append(para(it[1], LI))
-        elif kind == "fig":
-            out.append(para(it[1], '<w:jc w:val="center"/>'))
+        elif kind == "eq":
+            out.append(equation(it[1]))
         elif kind == "img":
             out.append(image(it[1], it[2], it[3]))
         elif kind == "cap":
@@ -136,10 +202,33 @@ def render(items):
     return "".join(out)
 
 
-def references():
+def front_matter():
+    return "".join([
+        centered(F.TITLE_CN, style="Title"),
+        centered(F.AUTHORS_CN, size=22),
+        centered(F.AFFIL_CN, size=18),
+        BLANK,
+        labeled("摘　要", F.ABSTRACT_CN, size=18),
+        labeled("关键词", F.KEYWORDS_CN, size=18),
+        para(F.CLC, '<w:ind w:left="0" w:firstLine="0"/>', size=18),
+        para(F.FUND, '<w:ind w:left="0" w:firstLine="0"/>', size=18),
+        BLANK,
+        centered(F.TITLE_EN, bold=True, size=28),
+        centered(F.AUTHORS_EN, size=20),
+        centered(F.AFFIL_EN, size=18),
+        BLANK,
+        labeled("Abstract", F.ABSTRACT_EN, sep=": ", size=18),
+        labeled("Key words", F.KEYWORDS_EN, sep=": ", size=18),
+        BLANK,
+    ])
+
+
+def back_matter():
     out = [heading(1, "参考文献")]
     for i, key in enumerate(ORDER, 1):
-        out.append(para(f"[{i}] {REFS[key]}", '<w:spacing w:before="0" w:after="60"/><w:ind w:left="420" w:hanging="420"/>', size=20))
+        out.append(para(f"[{i}] {F.REFS[key]}", '<w:spacing w:before="0" w:after="60"/><w:ind w:left="420" w:hanging="420"/>', size=18))
+    out.append(heading(1, "作者简介"))
+    out += [para(b, '<w:spacing w:before="0" w:after="60"/>', size=18) for b in F.AUTHOR_BIOS]
     return "".join(out)
 
 
@@ -148,29 +237,16 @@ def main(unpacked):
     x = open(path, encoding="utf-8").read()
     paras = list(re.finditer(r"<w:p[ >].*?</w:p>", x, re.S))
     text = lambda m: "".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", m.group(0)))
-    find = lambda prefix: next(m for m in paras if text(m).startswith(prefix))
-    abs_cn, kw_cn, abs_en, kw_en = find("摘要"), find("关键词"), find("Abstract"), find("Keywords")
-    ch1, ch4, ch6 = find("1. 引言"), find("4. 抗注入"), find("6. 结论")
-    body_end = x.index("<w:sectPr", ch6.start())
-
-    # 正文按章节顺序渲染，保证引用编号按首次出现排序（摘要不含引用）
-    main_body = render(CH123) + render(CH4 + CH5) + render(CH6) + references()
-    pieces = [
-        (abs_cn.start(), abs_cn.end(), labeled("摘要", "：", ABSTRACT_CN)),
-        (kw_cn.start(), kw_cn.end(), labeled("关键词", "：", KEYWORDS_CN)),
-        (abs_en.start(), abs_en.end(), labeled("Abstract", ": ", ABSTRACT_EN, label_size=28)),
-        (kw_en.start(), kw_en.end(), labeled("Keywords", ": ", KEYWORDS_EN)),
-        (ch1.start(), body_end, main_body),
-    ]
-    out, pos = [], 0
-    for s, e, new in pieces:
-        out += [x[pos:s], new]
-        pos = e
-    out.append(x[pos:])
-    open(path, "w", encoding="utf-8").write("".join(out))
+    first = paras[0]                       # 原稿标题段：前置部分整体替换
+    ch1 = next(m for m in paras if text(m).startswith("1. 引言"))
+    body_end = x.index("<w:sectPr", ch1.start())
+    body = render(F.CH123) + render(CH4 + CH5) + render(F.CH6)   # 正文先渲染，保证引用按首次出现编号
+    new = x[:first.start()] + front_matter() + body + back_matter() + x[body_end:]
+    open(path, "w", encoding="utf-8").write(new)
     add_media(unpacked)
-    unverified = [i + 1 for i, k in enumerate(ORDER) if k not in VERIFIED]
-    print(f"已写入；参考文献 {len(ORDER)} 条，未在线核对的编号：{unverified}；未被引用的条目：{sorted(set(REFS) - set(ORDER))}")
+    unverified = [i + 1 for i, k in enumerate(ORDER) if k not in F.VERIFIED]
+    print(f"已写入；公式 {_eqno[0]} 个，图 {len(IMAGES)} 张，参考文献 {len(ORDER)} 条，未在线核对的编号：{unverified}；"
+          f"未被引用的条目：{sorted(set(F.REFS) - set(ORDER))}")
 
 
 if __name__ == "__main__":
