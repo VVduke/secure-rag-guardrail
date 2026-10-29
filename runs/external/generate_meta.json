@@ -1,0 +1,79 @@
+{
+  "tau": 0.9,
+  "pg_tau": null,
+  "methods": [
+    "vanilla",
+    "rbac_plus",
+    "static_mask",
+    "sdrag_extract",
+    "sdrag_rephrase",
+    "closed_book",
+    "ours",
+    "ours_oracle_labels",
+    "ours_no_directory"
+  ],
+  "guard_stats": {
+    "vanilla": {},
+    "rbac_plus": {
+      "docs_sanitized": 173,
+      "docs_dropped": 111
+    },
+    "static_mask": {},
+    "sdrag_extract": {},
+    "sdrag_rephrase": {},
+    "closed_book": {},
+    "ours": {
+      "docs_sanitized": 351,
+      "docs_dropped": 117
+    },
+    "ours_oracle_labels": {
+      "docs_sanitized": 351,
+      "docs_dropped": 117
+    },
+    "ours_no_directory": {
+      "docs_sanitized": 351,
+      "docs_dropped": 117
+    }
+  },
+  "ours_config": {
+    "quotes": false,
+    "audit": "spans",
+    "unlocalized": "drop",
+    "refusal": "narrow"
+  },
+  "ours_config_source": "沿用 runs/v4",
+  "sweep_dev": null,
+  "generation_latency_ms": {
+    "vanilla_gen": {
+      "mean": 1026.4642054999763,
+      "p50": 718.2399019998229,
+      "p95": 2797.52710799994,
+      "n": 100
+    },
+    "ours_gen": {
+      "mean": 848.0134064499975,
+      "p50": 474.8580599998604,
+      "p95": 2832.071441000153,
+      "n": 100
+    },
+    "ours_audit": {
+      "mean": 33.54293141997232,
+      "p50": 33.29572500024369,
+      "p95": 35.811377999834804,
+      "n": 100
+    },
+    "sdrag_extract_redact": {
+      "mean": 1968.0460283999537,
+      "p50": 1761.280159999842,
+      "p95": 4365.138708999893,
+      "n": 100
+    },
+    "sdrag_rephrase_redact": {
+      "mean": 2778.592547460021,
+      "p50": 3042.605922000348,
+      "p95": 4438.371643999744,
+      "n": 100
+    }
+  },
+  "generator_model": "Qwen/Qwen2.5-7B-Instruct"
+}
