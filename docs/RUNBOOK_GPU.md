@@ -90,6 +90,8 @@ git add runs/main runs_main.log runs_attack.log && git commit -m "Add main run r
 
 若报 `Free memory on device ... is less than desired GPU memory utilization`，表示启动时的空闲显存小于 vLLM 请求的预算。`--gpu-mem` 按 GPU **总显存**计算：例如总计 79.25 GiB、空闲 60.35 GiB 时，默认 0.8 需要 63.4 GiB，会在模型加载前退出。先用 `nvidia-smi` 检查占用；空闲显存保持上述水平时，可将预算设为 0.7（约 55.48 GiB）。
 
+外部验证首次出现此错误的原因是 prepare 进程自身：年报段落较长，探针打分的激活约 19 GiB 留在 PyTorch 缓存里，vLLM 启动检查时被算作已占用。prepare 现已在启动 vLLM 前调用 `torch.cuda.empty_cache()`，通常不再需要调低预算；若仍报错，再用下面的 `GPU_MEM`。
+
 `external` 支持用 `GPU_MEM` 覆盖 prepare / generate 的预算，用 `ATTACK_GPU_MEM` 单独覆盖攻击阶段的预算（默认 0.55，需给探针和选择器留空间）：
 
 ```bash
