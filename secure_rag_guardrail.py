@@ -767,6 +767,8 @@ def cmd_prepare(args):
     print(f"τ = {prep['tau']}（{'手动指定' if args.tau is not None else '开发集最小化 FPR+FNR'}），Prompt Guard τ = {prep['pg_tau']}")
 
     # 3. 入库片段选择（原始文本供“无探针”消融与静态掩码使用，剥离后文本供本文方法使用）
+    if device == "cuda":   # 长文档的探针激活会留在 PyTorch 缓存里，不释放则 vLLM 启动时可用显存不足
+        torch.cuda.empty_cache()
     gen = VLLMGen(args.small_model, args.gpu_mem, 4096, args.seed)
     raw, stripped = l3_texts(bench["cases"], prep)
     t0 = time.perf_counter()
