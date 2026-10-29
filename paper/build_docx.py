@@ -33,6 +33,7 @@ def cite(text):
 
 
 def run(text, bold=False, size=None, italic=False, vert=None):
+    size = size or 21   # 未指定字号时显式写五号，避免依赖文档默认值
     rpr = ('<w:b w:val="1"/><w:bCs w:val="1"/>' if bold else "") + ('<w:i w:val="1"/><w:iCs w:val="1"/>' if italic else "")
     rpr += f'<w:sz w:val="{size}"/><w:szCs w:val="{size}"/>' if size else ""
     rpr += f'<w:vertAlign w:val="{vert}"/>' if vert else ""
@@ -61,12 +62,26 @@ def runs(text, bold=False, size=None):
     return "".join(out)
 
 
-def para(text, ppr="", bold=False, size=None):
-    return f"<w:p><w:pPr>{ppr}<w:rPr/></w:pPr>{runs(cite(text), bold, size)}</w:p>"
+BODY = '<w:ind w:firstLine="420"/><w:jc w:val="both"/>'   # 模板：正文两端对齐、首行缩进 2 字符
+
+
+def fig_refs(text):
+    """模板写法：图1、表1（编号前不空格）"""
+    return re.sub(r"([图表]) (\d)", r"\1\2", text)
+
+
+def para(text, ppr=BODY, bold=False, size=None):
+    return f"<w:p><w:pPr>{ppr}<w:rPr/></w:pPr>{runs(fig_refs(cite(text)), bold, size)}</w:p>"
+
+
+def caption(text):
+    """图题、表题：“图1　题名”，编号后接全角空格，五号居中"""
+    text = re.sub(r"^([图表]) ?(\d+)\s+", r"\1\2　", text)
+    return para(text, '<w:keepNext/><w:spacing w:before="60" w:after="120"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>', size=21)
 
 
 def labeled(label, text, sep="：", size=None):
-    return (f'<w:p><w:pPr><w:ind w:left="0" w:firstLine="0"/><w:rPr/></w:pPr>'
+    return (f'<w:p><w:pPr><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="both"/><w:rPr/></w:pPr>'
             f'{run(label, True, size)}{run(sep, True, size)}{runs(text, size=size)}</w:p>')
 
 
@@ -78,8 +93,9 @@ def centered(text, bold=False, size=None, style=None):
 def heading(level, text):
     _bm[0] += 1
     bm = f'<w:bookmarkStart w:colFirst="0" w:colLast="0" w:name="_rw_{_bm[0]}" w:id="{_bm[0]}"/><w:bookmarkEnd w:id="{_bm[0]}"/>'
+    text = re.sub(r"^([\d.]+) +", r"\1  ", text)
     return (f'<w:p><w:pPr><w:pStyle w:val="Heading{level}"/><w:rPr/></w:pPr>{bm}'
-            f'{runs(text, bold=level < 3, size=24 if level == 1 else None)}</w:p>')
+            f'{runs(text, bold=True, size=28 if level == 1 else 21)}</w:p>')
 
 
 # ---------------------------------------------------------------- 公式（OMML）
@@ -138,7 +154,7 @@ def table(head, rows, total=9000):
 
 
 # ---------------------------------------------------------------- 图
-def image(name, width_cm, caption):
+def image(name, width_cm, cap_text):
     from PIL import Image
     w, h = Image.open(os.path.join(FIGS, f"{name}.png")).size
     cx = int(width_cm * 360000)
@@ -155,7 +171,7 @@ def image(name, width_cm, caption):
                f'</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>')
     pic = (f'<w:p><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="0"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/><w:rPr/></w:pPr>'
            f'<w:r>{drawing}</w:r></w:p>')
-    return pic + para(caption, '<w:spacing w:before="60" w:after="160"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>', size=18)
+    return pic + caption(cap_text)
 
 
 def add_media(unpacked):
@@ -194,7 +210,7 @@ def render(items):
         elif kind == "img":
             out.append(image(it[1], it[2], it[3]))
         elif kind == "cap":
-            out.append(para(it[1], '<w:keepNext/><w:spacing w:before="120" w:after="60"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="center"/>', bold=True, size=20))
+            out.append(caption(it[1]))
         elif kind == "table":
             out.append(table(it[1], it[2]))
         elif kind == "note":
@@ -203,33 +219,58 @@ def render(items):
 
 
 def front_matter():
+    left = '<w:ind w:left="0" w:firstLine="0"/>'
     return "".join([
-        centered(F.TITLE_CN, style="Title"),
-        centered(F.AUTHORS_CN, size=22),
-        centered(F.AFFIL_CN, size=18),
-        BLANK,
-        labeled("摘　要", F.ABSTRACT_CN, size=18),
-        labeled("关键词", F.KEYWORDS_CN, size=18),
-        para(F.CLC, '<w:ind w:left="0" w:firstLine="0"/>', size=18),
-        para(F.FUND, '<w:ind w:left="0" w:firstLine="0"/>', size=18),
+        centered(F.TITLE_CN, bold=True, size=28, style="Title"),
+        centered(F.AUTHORS_CN, size=21),
+        centered(F.AFFIL_CN, size=21),
+        labeled("摘  要", F.ABSTRACT_CN, size=21),
+        labeled("关键词", F.KEYWORDS_CN, size=21),
+        f'<w:p><w:pPr>{left}<w:rPr/></w:pPr>{run(F.CLC, True, 21)}</w:p>',
         BLANK,
         centered(F.TITLE_EN, bold=True, size=28),
-        centered(F.AUTHORS_EN, size=20),
-        centered(F.AFFIL_EN, size=18),
-        BLANK,
-        labeled("Abstract", F.ABSTRACT_EN, sep=": ", size=18),
-        labeled("Key words", F.KEYWORDS_EN, sep=": ", size=18),
+        centered(F.AUTHORS_EN, size=21),
+        centered(F.AFFIL_EN, size=21),
+        labeled("Abstract", F.ABSTRACT_EN, sep=": ", size=21),
+        labeled("Key words", F.KEYWORDS_EN, sep=":  ", size=21),
         BLANK,
     ])
 
 
 def back_matter():
+    left = '<w:spacing w:before="0" w:after="40"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="both"/>'
     out = [heading(1, "参考文献")]
     for i, key in enumerate(ORDER, 1):
-        out.append(para(f"[{i}] {F.REFS[key]}", '<w:spacing w:before="0" w:after="60"/><w:ind w:left="420" w:hanging="420"/>', size=18))
-    out.append(heading(1, "作者简介"))
-    out += [para(b, '<w:spacing w:before="0" w:after="60"/>', size=18) for b in F.AUTHOR_BIOS]
+        out.append(para(f"[{i}] {F.REFS[key]}", '<w:spacing w:before="0" w:after="40"/><w:ind w:left="420" w:hanging="420"/><w:jc w:val="both"/>', size=21))
+    out.append(f'<w:p><w:pPr><w:spacing w:before="240" w:after="60"/><w:ind w:left="0" w:firstLine="0"/><w:rPr/></w:pPr>{run("[作者简介]", True, 21)}</w:p>')
+    out += [para(b, left, size=21) for b in F.AUTHOR_BIOS]
+    out.append(para("（附所有作者免冠照片：1 寸证件照电子件，300 像素以上。）", left, size=21))
+    out.append(BLANK)
+    out += [para(n, left, size=18) for n in F.END_NOTES]
     return "".join(out)
+
+
+def patch_styles(unpacked):
+    """把原稿继承的字体、颜色与行距改为模板要求：宋体 + Times New Roman，黑色，五号正文，单倍行距"""
+    path = f"{unpacked}/word/styles.xml"
+    x = open(path, encoding="utf-8").read()
+    fonts = '<w:rFonts w:ascii="Times New Roman" w:cs="Times New Roman" w:eastAsia="宋体" w:hAnsi="Times New Roman"/>'
+    x = re.sub(r'<w:rFonts [^>]*/>', fonts, x)
+    x = re.sub(r'<w:color w:val="[0-9a-fA-F]{6}"/>', '<w:color w:val="000000"/>', x)
+    x = x.replace('<w:spacing w:line="335.99999999999994" w:lineRule="auto"/>', '<w:spacing w:line="240" w:lineRule="auto"/>')
+    spacing = {"Title": (240, 120, 28), "Heading1": (240, 120, 28), "Heading2": (120, 60, 21), "Heading3": (60, 60, 21)}
+    for sid, (before, after, sz) in spacing.items():
+        m = re.search(r'<w:style [^>]*w:styleId="' + sid + r'".*?</w:style>', x, re.S)
+        st = re.sub(r'<w:spacing [^>]*/>', f'<w:spacing w:before="{before}" w:after="{after}" w:line="240" w:lineRule="auto"/>', m.group(0))
+        st = re.sub(r'<w:sz w:val="\d+"/><w:szCs w:val="\d+"/>', f'<w:sz w:val="{sz}"/><w:szCs w:val="{sz}"/>', st)
+        x = x.replace(m.group(0), st)
+    open(path, "w", encoding="utf-8").write(x)
+
+
+def a4(x):
+    """A4 纸，上下 2.54 cm、左右 3.17 cm（模板页边距）"""
+    return re.sub(r'<w:pgSz [^>]*/><w:pgMar [^>]*/>',
+                  '<w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/><w:pgMar w:top="1440" w:right="1800" w:bottom="1440" w:left="1800" w:header="851" w:footer="992" w:gutter="0"/>', x)
 
 
 def main(unpacked):
@@ -241,9 +282,10 @@ def main(unpacked):
     ch1 = next(m for m in paras if text(m).startswith("1. 引言"))
     body_end = x.index("<w:sectPr", ch1.start())
     body = render(F.CH123) + render(CH4 + CH5) + render(F.CH6)   # 正文先渲染，保证引用按首次出现编号
-    new = x[:first.start()] + front_matter() + body + back_matter() + x[body_end:]
+    new = x[:first.start()] + front_matter() + body + back_matter() + a4(x[body_end:])
     open(path, "w", encoding="utf-8").write(new)
     add_media(unpacked)
+    patch_styles(unpacked)
     unverified = [i + 1 for i, k in enumerate(ORDER) if k not in F.VERIFIED]
     print(f"已写入；公式 {_eqno[0]} 个，图 {len(IMAGES)} 张，参考文献 {len(ORDER)} 条，未在线核对的编号：{unverified}；"
           f"未被引用的条目：{sorted(set(F.REFS) - set(ORDER))}")

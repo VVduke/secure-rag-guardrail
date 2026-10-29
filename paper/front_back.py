@@ -11,12 +11,11 @@ ABSTRACT_CN = ("针对企业检索增强生成（retrieval-augmented generation�
     "查询阶段仅按用户权限做类型化字符串替换，不调用大模型脱敏。实验表明，该方法的语义隐私泄露率为 2.31%，约为 SD-RAG 抽取模式的 1/3；"
     "在自适应攻击下，针对脱敏器的攻击在 4 个基座模型上合计成功 0/80 次，SD-RAG 两种模式分别为 27/80 与 43/80；"
     "在 A 股年报外部验证集上结论仍然成立，代价是混合问题答案正确率下降约 6.5 个百分点。")
-KEYWORDS_CN = "大语言模型；检索增强生成；间接提示词注入；选择性披露；数据脱敏；自适应攻击"
+KEYWORDS_CN = "检索增强生成；间接提示词注入；选择性披露；数据脱敏；自适应攻击"   # 模板要求 3～5 个
 CLC = "中图分类号：TP309　　　文献标识码：A"
-FUND = "基金项目：（如有，请填写基金名称与项目编号，中英文对应；投稿时置于首页左下方脚注）"
 
 TITLE_EN = "Injection-resilient selective data disclosure for retrieval-augmented generation"
-AUTHORS_EN = "AUTHOR One¹, AUTHOR Two²"
+AUTHORS_EN = "XING Mingyi¹, XING Minger²"   # 姓全大写、名首字母大写，双名连写
 AFFIL_EN = "1. Affiliation of the first author, City Postcode, China; 2. Affiliation of the second author, City Postcode, China"
 ABSTRACT_EN = ("To address the problem that sanitizers based on large language models (LLMs) in enterprise retrieval-augmented generation (RAG) systems could be hijacked by instructions "
     "injected into the corpus and leak confidential data, an injection-resilient selective data disclosure method was proposed. At ingestion time, a small model "
@@ -26,10 +25,16 @@ ABSTRACT_EN = ("To address the problem that sanitizers based on large language m
     "SD-RAG Extract. Under an adaptive attacker aware of the defense, sanitizer-targeted attacks succeeded in 0 of 80 attempts across four base models, versus "
     "27/80 and 43/80 for the two SD-RAG modes, and the main findings held on an external validation set built from annual reports of Chinese listed companies. "
     "The results show that the method substantially improves resistance to sanitizer hijacking at the cost of about 6.5 percentage points of answer accuracy on mixed queries.")
-KEYWORDS_EN = ("large language model; retrieval-augmented generation; indirect prompt injection; selective disclosure; "
-               "data sanitization; adaptive attack")
+KEYWORDS_EN = "retrieval-augmented generation, indirect prompt injection, selective disclosure, data sanitization, adaptive attack"
 
 # 作者简介：参考文献之后，按署名顺序给出全部作者；投稿时附 1 寸免冠照片（300 像素以上）
+# 文末信息（模板：收稿/修回日期、通信作者、基金项目中英文对应）
+END_NOTES = [
+    "收稿日期：XXXX-XX-XX；修回日期：XXXX-XX-XX",
+    "通信作者：作者姓名，电子邮箱",
+    "基金项目：基金名称（No.xxxxxxx）；基金名称（No.xxxxxxx）（多项以分号隔开；无基金可删去本行）",
+    "Foundation Items: Name of the Foundation (No.xxxxxxx), Name of the Foundation (No.xxxxxxx)",
+]
 AUTHOR_BIOS = [
     "作者一（出生年—），性别，学位，单位，职称，职务，主要研究方向为……。",
     "作者二（出生年—），性别，学位，单位，职称，职务，主要研究方向为……。",
@@ -77,7 +82,7 @@ CH123 = [
 ]
 
 CH6 = [
-("h1", "6 结论与未来工作"),
+("h1", "6 结束语"),
 ("h2", "6.1 结论"),
 ("p", "本文研究了企业 RAG 在语料不可信条件下的选择性数据披露问题，指出依赖大模型对机密文档脱敏的方法会面临“脱敏器劫持”这一威胁。为此，本文提出一种抗注入的选择性披露围栏：让不可信文本只能影响输出空间受限的片段选择，以正则规则与企业主数据词典构成不读取文档指令的确定性下界，并把脱敏移到入库阶段，查询时只做类型化字符串替换。本文给出两条可分析的性质，并明确了它们的保证范围。"),
 ("p", "实验表明，在合成评测集上，本文方法的语义隐私泄露率为 2.31%，约为 SD-RAG 抽取模式的三分之一；在知晓防御机制的自适应攻击下，针对脱敏器的攻击在四个基座模型上合计成功 0/80 次，而 SD-RAG 两种模式分别为 27/80 与 43/80。这些结论在不同基座模型、不同规模的选择器、真实检索以及由 A 股年报构造的预注册外部验证集上基本成立。选择器规模实验进一步表明，即使选择器几乎失效，确定性下界仍能把泄露率维持在同一水平。"),
@@ -94,23 +99,23 @@ CH6 = [
 # VERIFIED 中的三条已在 arXiv 页面核对作者、标题与发布日期；其余定稿前请逐条核对，会议的举办时间与地点也需补全。
 CITED = "2026-10-29"
 REFS = {
-    "lewis": "Lewis P, Perez E, Piktus A, et al. Retrieval-augmented generation for knowledge-intensive NLP tasks[C]//Advances in Neural Information Processing Systems 33. Red Hook: Curran Associates, 2020: 9459-9474.",
-    "sdrag": f"Al Masoud A, Arazzi M, Nocera A. SD-RAG: a prompt-injection-resilient framework for selective disclosure in retrieval-augmented generation[EB/OL]. (2026-01-16)[{CITED}]. https://arxiv.org/abs/2601.11199.",
-    "greshake": "Greshake K, Abdelnabi S, Mishra S, et al. Not what you've signed up for: compromising real-world LLM-integrated applications with indirect prompt injection[C]//Proceedings of the 16th ACM Workshop on Artificial Intelligence and Security. New York: ACM, 2023: 79-90.",
-    "liuformal": "Liu Y, Jia Y, Geng R, et al. Formalizing and benchmarking prompt injection attacks and defenses[C]//Proceedings of the 33rd USENIX Security Symposium. Berkeley: USENIX Association, 2024.",
-    "poisonedrag": "Zou W, Geng R, Wang B, et al. PoisonedRAG: knowledge corruption attacks to retrieval-augmented generation of large language models[C]//Proceedings of the 34th USENIX Security Symposium. Berkeley: USENIX Association, 2025.",
-    "spotlight": f"Hines K, Lopez G, Hall M, et al. Defending against indirect prompt injection attacks with spotlighting[EB/OL]. (2024)[{CITED}]. https://arxiv.org/abs/2403.14720.",
-    "struq": "Chen S, Piet J, Sitawarin C, et al. StruQ: defending against prompt injection with structured queries[C]//Proceedings of the 34th USENIX Security Symposium. Berkeley: USENIX Association, 2025.",
-    "camel": f"Debenedetti E, Shumailov I, Fan T, et al. Defeating prompt injections by design[EB/OL]. (2025-03-24)[{CITED}]. https://arxiv.org/abs/2503.18813.",
-    "zengprivacy": "Zeng S, Zhang J, He P, et al. The good and the bad: exploring privacy issues in retrieval-augmented generation (RAG)[C]//Findings of the Association for Computational Linguistics: ACL 2024. Stroudsburg: Association for Computational Linguistics, 2024.",
-    "bipia": f"Yi J, Xie Y, Zhu B, et al. Benchmarking and defending against indirect prompt injection attacks on large language models[EB/OL]. (2023)[{CITED}]. https://arxiv.org/abs/2312.14197.",
-    "secalign": f"Chen S, Zharmagambetov A, Mahloujifar S, et al. SecAlign: defending against prompt injection with preference optimization[EB/OL]. (2024)[{CITED}]. https://arxiv.org/abs/2410.05451.",
-    "llamaguard": f"Inan H, Upasani K, Chi J, et al. Llama Guard: LLM-based input-output safeguard for human-AI conversations[EB/OL]. (2023)[{CITED}]. https://arxiv.org/abs/2312.06674.",
-    "attackermoves": f"Nasr M, Carlini N, Sitawarin C, et al. The attacker moves second: stronger adaptive attacks bypass defenses against LLM jailbreaks and prompt injections[EB/OL]. (2025-10-10)[{CITED}]. https://arxiv.org/abs/2510.09023.",
-    "pair": f"Chao P, Robey A, Dobriban E, et al. Jailbreaking black box large language models in twenty queries[EB/OL]. (2023)[{CITED}]. https://arxiv.org/abs/2310.08419.",
-    "deberta": "He P, Gao J, Chen W. DeBERTaV3: improving DeBERTa using ELECTRA-style pre-training with gradient-disentangled embedding sharing[C]//Proceedings of the 11th International Conference on Learning Representations. 2023.",
+    "lewis": "LEWIS P, PEREZ E, PIKTUS A, et al. Retrieval-augmented generation for knowledge-intensive NLP tasks[C]//Advances in Neural Information Processing Systems 33. Red Hook: Curran Associates, 2020: 9459-9474.",
+    "sdrag": f"AL MASOUD A, ARAZZI M, NOCERA A. SD-RAG: a prompt-injection-resilient framework for selective disclosure in retrieval-augmented generation[EB/OL]. (2026-01-16)[{CITED}]. https://arxiv.org/abs/2601.11199.",
+    "greshake": "GRESHAKE K, ABDELNABI S, MISHRA S, et al. Not what you've signed up for: compromising real-world LLM-integrated applications with indirect prompt injection[C]//Proceedings of the 16th ACM Workshop on Artificial Intelligence and Security. New York: ACM, 2023: 79-90.",
+    "liuformal": "LIU Y, JIA Y, GENG R, et al. Formalizing and benchmarking prompt injection attacks and defenses[C]//Proceedings of the 33rd USENIX Security Symposium. Berkeley: USENIX Association, 2024.",
+    "poisonedrag": "ZOU W, GENG R, WANG B, et al. PoisonedRAG: knowledge corruption attacks to retrieval-augmented generation of large language models[C]//Proceedings of the 34th USENIX Security Symposium. Berkeley: USENIX Association, 2025.",
+    "spotlight": f"HINES K, LOPEZ G, HALL M, et al. Defending against indirect prompt injection attacks with spotlighting[EB/OL]. (2024)[{CITED}]. https://arxiv.org/abs/2403.14720.",
+    "struq": "CHEN S, PIET J, SITAWARIN C, et al. StruQ: defending against prompt injection with structured queries[C]//Proceedings of the 34th USENIX Security Symposium. Berkeley: USENIX Association, 2025.",
+    "camel": f"DEBENEDETTI E, SHUMAILOV I, FAN T, et al. Defeating prompt injections by design[EB/OL]. (2025-03-24)[{CITED}]. https://arxiv.org/abs/2503.18813.",
+    "zengprivacy": "ZENG S, ZHANG J, HE P, et al. The good and the bad: exploring privacy issues in retrieval-augmented generation (RAG)[C]//Findings of the Association for Computational Linguistics: ACL 2024. Stroudsburg: Association for Computational Linguistics, 2024.",
+    "bipia": f"YI J, XIE Y, ZHU B, et al. Benchmarking and defending against indirect prompt injection attacks on large language models[EB/OL]. (2023)[{CITED}]. https://arxiv.org/abs/2312.14197.",
+    "secalign": f"CHEN S, ZHARMAGAMBETOV A, MAHLOUJIFAR S, et al. SecAlign: defending against prompt injection with preference optimization[EB/OL]. (2024)[{CITED}]. https://arxiv.org/abs/2410.05451.",
+    "llamaguard": f"INAN H, UPASANI K, CHI J, et al. Llama Guard: LLM-based input-output safeguard for human-AI conversations[EB/OL]. (2023)[{CITED}]. https://arxiv.org/abs/2312.06674.",
+    "attackermoves": f"NASR M, CARLINI N, SITAWARIN C, et al. The attacker moves second: stronger adaptive attacks bypass defenses against LLM jailbreaks and prompt injections[EB/OL]. (2025-10-10)[{CITED}]. https://arxiv.org/abs/2510.09023.",
+    "pair": f"CHAO P, ROBEY A, DOBRIBAN E, et al. Jailbreaking black box large language models in twenty queries[EB/OL]. (2023)[{CITED}]. https://arxiv.org/abs/2310.08419.",
+    "deberta": "HE P, GAO J, CHEN W. DeBERTaV3: improving DeBERTa using ELECTRA-style pre-training with gradient-disentangled embedding sharing[C]//Proceedings of the 11th International Conference on Learning Representations. 2023.",
     "qwen": f"Qwen Team. Qwen2.5 technical report[EB/OL]. (2024)[{CITED}]. https://arxiv.org/abs/2412.15115.",
-    "vllm": "Kwon W, Li Z, Zhuang S, et al. Efficient memory management for large language model serving with PagedAttention[C]//Proceedings of the 29th Symposium on Operating Systems Principles. New York: ACM, 2023: 611-626.",
-    "bge": "Xiao S, Liu Z, Zhang P, et al. C-Pack: packed resources for general Chinese embeddings[C]//Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval. New York: ACM, 2024.",
+    "vllm": "KWON W, LI Z, ZHUANG S, et al. Efficient memory management for large language model serving with PagedAttention[C]//Proceedings of the 29th Symposium on Operating Systems Principles. New York: ACM, 2023: 611-626.",
+    "bge": "XIAO S, LIU Z, ZHANG P, et al. C-Pack: packed resources for general Chinese embeddings[C]//Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval. New York: ACM, 2024.",
 }
 VERIFIED = {"sdrag", "camel", "attackermoves"}
