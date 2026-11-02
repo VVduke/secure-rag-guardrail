@@ -67,7 +67,7 @@ BODY = '<w:ind w:firstLine="420"/><w:jc w:val="both"/>'   # 模板：正文两�
 
 def fig_refs(text):
     """模板写法：图1、表1（编号前不空格）"""
-    return re.sub(r"([图表]) (\d)", r"\1\2", text)
+    return re.sub(r"([图表]) ?(\d+) ?(?=[\u4e00-\u9fff，。；、])", r"\1\2", text)
 
 
 def para(text, ppr=BODY, bold=False, size=None):
@@ -194,6 +194,8 @@ def render(items):
             out.append(heading(int(kind[1]), it[1]))
         elif kind == "p":
             out.append(para(it[1]))
+        elif kind == "p0":   # 公式后以“其中”起始的段落左顶格，不首行缩进
+            out.append(para(it[1], '<w:ind w:firstLine="0"/><w:jc w:val="both"/>'))
         elif kind == "li":
             out.append(para(it[1], LI))
         elif kind == "eq":
