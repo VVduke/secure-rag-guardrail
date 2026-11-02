@@ -25,7 +25,7 @@ ABSTRACT_EN = ("To address the problem that sanitizers based on large language m
     "SD-RAG Extract. Under an adaptive attacker aware of the defense, sanitizer-targeted attacks succeeded in 0 of 80 attempts across four base models, versus "
     "27/80 and 43/80 for the two SD-RAG modes, and the main findings held on an external validation set built from annual reports of Chinese listed companies. "
     "The results show that the method substantially improves resistance to sanitizer hijacking at the cost of about 6.5 percentage points of answer accuracy on mixed queries.")
-KEYWORDS_EN = "retrieval-augmented generation, indirect prompt injection, selective disclosure, data sanitization, adaptive attack"
+KEYWORDS_EN = "retrieval-augmented generation, indirect prompt injection, selective disclosure, data masking, adaptive attack"   # 数据脱敏 = data masking（术语在线）
 
 # 作者简介：参考文献之后，按署名顺序给出全部作者；投稿时附 1 寸免冠照片（300 像素以上）
 # 文末信息（模板：收稿/修回日期、通信作者、基金项目中英文对应）
