@@ -1,6 +1,6 @@
 """按《电信科学》稿件格式要求生成投稿稿：沿用原论文 docx 的样式，替换前置部分、正文、参考文献并追加作者简介；原稿不改动。
 文本标记：‹x› 为斜体变量，_{x} 为下标（正体）；τ、κ 自动斜体；{key} 为引用，按全文首次出现顺序编号为 [n]。
-("eq", 表达式) 生成 Word 公式（OMML），单字母变量斜体、多字母函数名与下标正体，右侧全角括号编号。
+("eq", 表达式) 生成公式占位符（期刊要求用公式编辑器 3.0/MathType 插入），右侧全角括号编号。
 用法：python paper/build_docx.py <解包目录>"""
 import os
 import re
@@ -98,33 +98,24 @@ def heading(level, text):
             f'{runs(text, bold=True, size=28 if level == 1 else 21)}</w:p>')
 
 
-# ---------------------------------------------------------------- 公式（OMML）
-def m_run(text, upright=False):
-    sty = '<m:rPr><m:sty m:val="p"/></m:rPr>' if upright else ""
-    return (f'<m:r>{sty}<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>'
-            f'<m:t xml:space="preserve">{escape(text)}</m:t></m:r>')
-
-
-def omml(expr):
-    out = []
-    for m in re.finditer(r"([A-Za-z])_([A-Za-z]+)|([A-Za-z]{2,})|([A-Za-z])|(\s+)|(.)", expr):
-        base, sub, word, var, _space, sym = m.groups()
-        if base:
-            out.append(f"<m:sSub><m:e>{m_run(base)}</m:e><m:sub>{m_run(sub, upright=True)}</m:sub></m:sSub>")
-        elif word:
-            out.append(m_run(word, upright=True))
-        elif var:
-            out.append(m_run(var))
-        elif sym:
-            out.append(m_run({"，": ",   "}.get(sym, sym), upright=True))
-    return "<m:oMath>" + "".join(out) + "</m:oMath>"
+# ---------------------------------------------------------------- 公式
+# 《电信科学》要求公式用“插入→对象→Microsoft 公式 3.0/MathType”生成，OLE 公式对象无法由程序可靠生成，
+# 因此正文中只放黄色高亮的占位符（含线性写法与 LaTeX），编号已按要求写好；插入方法见 paper/公式插入说明.md
+EQ_LATEX = {
+    "C=Guard(q,u,D)，a=G(q,C)": r"C=\mathrm{Guard}(q,u,D),\quad a=G(q,C)",
+    "S(d)=S_sel(d)∪S_rule(d)∪S_dir(d)": r"S(d)=S_{\mathrm{sel}}(d)\cup S_{\mathrm{rule}}(d)\cup S_{\mathrm{dir}}(d)",
+}
+EQ_LIST = []   # (编号, 线性写法, LaTeX)
 
 
 def equation(expr):
     _eqno[0] += 1
-    tabs = '<w:tabs><w:tab w:val="center" w:pos="4680"/><w:tab w:val="right" w:pos="9360"/></w:tabs>'
+    latex = EQ_LATEX[expr]
+    EQ_LIST.append((_eqno[0], expr, latex))
+    tabs = '<w:tabs><w:tab w:val="center" w:pos="4153"/><w:tab w:val="right" w:pos="8306"/></w:tabs>'
+    hl = f'<w:r><w:rPr><w:highlight w:val="yellow"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">【此处用公式编辑器插入：{escape(latex)}】</w:t></w:r>'
     return (f'<w:p><w:pPr>{tabs}<w:spacing w:before="60" w:after="60"/><w:ind w:left="0" w:firstLine="0"/><w:rPr/></w:pPr>'
-            f'<w:r><w:tab/></w:r>{omml(expr)}<w:r><w:tab/></w:r>{run(f"（{_eqno[0]}）")}</w:p>')
+            f'<w:r><w:tab/></w:r>{hl}<w:r><w:tab/></w:r>{run(f"（{_eqno[0]}）")}</w:p>')
 
 
 # ---------------------------------------------------------------- 三线表（无竖线，表头下一条细线）
