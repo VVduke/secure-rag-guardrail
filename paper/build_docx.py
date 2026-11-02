@@ -101,7 +101,7 @@ def heading(level, text):
 # ---------------------------------------------------------------- 公式（OMML）
 def m_run(text, upright=False):
     sty = '<m:rPr><m:sty m:val="p"/></m:rPr>' if upright else ""
-    return (f'<m:r>{sty}<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr>'
+    return (f'<m:r>{sty}<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>'
             f'<m:t xml:space="preserve">{escape(text)}</m:t></m:r>')
 
 
