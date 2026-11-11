@@ -12,6 +12,7 @@
 #   bash run_gpu.sh retrieval # 真实检索实验：全库检索 Top-5 后跑主实验（沿用 runs/v4 的配置，不跑攻击）
 #   bash run_gpu.sh selectors # 选择器规模实验：0.5B / 3B / 7B 选择器（1.5B 即 runs/v4），基座固定 Qwen2.5-7B
 #   bash run_gpu.sh external  # 外部验证（A 股年报）：冻结配置（τ=0.9，沿用 runs/v4），含闭卷对照与小规模自适应攻击
+#   bash run_gpu.sh reattack  # 用区间并集掩码实现重跑本文方法的自适应攻击（四个基座模型 + 外部集），结果另存为 attack_v2.json
 #
 # 可用环境变量覆盖：WORKDIR（默认数据盘 /root/autodl-tmp，没有则用 $HOME）、RUN（默认 runs/v2）、
 #   SRC_RUN（从该目录复用 prepare.json，跳过 prepare 阶段，如 SRC_RUN=runs/v2）、
@@ -238,6 +239,32 @@ external_job() {
     say "外部验证结束：$REPO_DIR/results_external.tgz"
 }
 
+# 重跑自适应攻击：只跑本文方法；目标、轮数、候选数与原实验相同（同一随机种子）。格式为 “运行目录:攻击显存比例”
+REATTACK_RUNS="${REATTACK_RUNS:-v4:0.55 g_qwen3_8b:0.55 g_llama31_8b:0.55 g_qwen25_14b:0.7 external:0.55}"
+
+reattack_job() {
+    network
+    activate
+    local done_runs=() files=()
+    for spec in $REATTACK_RUNS; do
+        IFS=: read -r name amem <<< "$spec"
+        local run="runs/$name" extra=()
+        [ -f "$run/prepare.json" ] || { say "跳过 $name：缺少 $run/prepare.json"; continue; }
+        if [ -f "$run/attack_v2.json" ]; then say "跳过 $name（已完成）"; done_runs+=("$name"); continue; fi
+        [ "$name" = external ] && extra=(--bench data/benchmark_external.json --attack-targets 10 --attack-positions sanitizer)
+        say "重跑自适应攻击 → $run（仅本文方法）"
+        if $PY secure_rag_guardrail.py attack --run "$run" --attack-methods ours --attack-tag v2 \
+               --attack-gpu-mem "${ATTACK_GPU_MEM:-$amem}" "${extra[@]}" 2>&1 | tee "reattack_${name}.log"; then
+            done_runs+=("$name")
+        else
+            say "$name 失败，继续下一个（重新运行 reattack 会从检查点续跑）"
+        fi
+    done
+    for n in "${done_runs[@]}"; do files+=("runs/$n/attack_v2.json" "reattack_${n}.log"); done
+    tar czf results_reattack.tgz "${files[@]}" 2>/dev/null || true
+    say "重跑结束：$REPO_DIR/results_reattack.tgz（完成：${done_runs[*]:-无}）"
+}
+
 pack() {
     activate
     tar czf "results_${TAG}.tgz" "$RUN" "${TAG}".log "${TAG}"_attack.log 2>/dev/null \
@@ -271,10 +298,12 @@ case "${1:-}" in
     retrieval) start retrieval_job ;;
     selectors) start selectors_job ;;
     external) start external_job ;;
+    reattack) start reattack_job ;;
     retrieval_job) retrieval_job ;;
     models_job) models_job ;;
     selectors_job) selectors_job ;;
     external_job) external_job ;;
+    reattack_job) reattack_job ;;
     attack_only) attack_only ;;
     setkey) setkey ;;
     experiment) experiment ;;
