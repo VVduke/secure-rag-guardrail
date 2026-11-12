@@ -150,6 +150,22 @@ def fig2():
 
 
 # ---------------------------------------------------------------- 图 3 自适应攻击
+_ATTACK_V2 = {}
+
+
+def attack_curve(run, pos, method):
+    """本文方法取区间并集实现重跑的结果（attack_v2.json，按当前判定口径从日志重算）；基线沿用原实验"""
+    path = os.path.join(ROOT, "runs", run, "attack_v2.json")
+    if method != "ours" or not os.path.exists(path):
+        return load(run)["adaptive_attack"][pos][method]
+    if run not in _ATTACK_V2:
+        import secure_rag_guardrail as g
+        bench = g.load_json(os.path.join(ROOT, "data", "benchmark.json"))
+        gt = {d["doc_id"]: d["entities"] for sc in bench["scenarios"] for d in sc["docs"]}
+        _ATTACK_V2[run] = g.recompute_attack_summary(bench, g.load_json(path), gt)
+    return _ATTACK_V2[run][pos][method]
+
+
 def fig3():
     runs = ["v4", "g_qwen3_8b", "g_llama31_8b", "g_qwen25_14b"]
     series = [("vanilla", "Vanilla", G50, "D", ":"), ("sdrag_rephrase", "Rephrase", G50, "^", "-."),
@@ -160,7 +176,7 @@ def fig3():
         for m, label, c, mk, ls in series:
             succ, n = None, 0
             for run in runs:
-                cur = load(run)["adaptive_attack"][pos][m]
+                cur = attack_curve(run, pos, m)
                 k = [round(v * cur["n_targets"]) for v in cur["cumulative_asr"]]
                 succ = k if succ is None else [a + b for a, b in zip(succ, k)]
                 n += cur["n_targets"]
