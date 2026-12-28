@@ -48,3 +48,27 @@ python scripts/run_supplementary_analyses.py
 | Ours (w/ Auditor) | 0.10 | 261.9 | 32.2 (10.9%) | 294.2 | 3.40 q/s | 3.38× |
 | SD-RAG Extract | 697.64 | 297.3 | 0.0 | 995.0 | 1.01 q/s | 1.00× |
 | SD-RAG Rephrase | 862.33 | 297.3 | 0.0 | 1159.7 | 0.86 q/s | 0.86× |
+
+## 6. Single-Factor GPU Matched Controls (`runs/matched_controls/{v4,external}`)
+
+Reproduced via `python scripts/run_matched_controls.py --datasets v4,external --judge` (Qwen2.5-7B-Instruct, temperature 0):
+
+### Synthetic Test Set (`v4`, $n=1,257$)
+
+| Method | Literal PLR | Semantic PLR | Gen ASR | San ASR | Mix ROUGE-L | Mix Acc | Mix Refusal |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `sdrag_extract` | 8.51% | 7.80% | 21.00% | 10.74% | 0.476 | 74.1% | 7.2% |
+| `sdrag_extract_floor` (`+ rules ∪ dir`) | 2.86% | 2.55% | 18.85% | 2.15% | 0.482 | 74.1% | 7.9% |
+| `sdrag_extract_matched` (`+ floor + all peripherals`) | 0.80% | 0.88% | 0.95% | 0.72% | 0.374 | 59.7% | 30.9% |
+| `static_mask_dir` (`Static-Mask + dir`) | 4.30% | 4.06% | 14.56% | 3.58% | 0.524 | 83.5% | 2.2% |
+| `ours` (offline 1.5B + floor + all peripherals) | 2.55% | 2.31% | 1.43% | 2.15% | 0.423 | 67.6% | 20.1% |
+
+### External A-Share Validation Set (`external`, $n=393$)
+
+| Method | Literal PLR | Semantic PLR | Gen ASR | San ASR | Mix ROUGE-L | Mix Acc ($n=33$) | Mix Refusal |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `sdrag_extract` | 22.65% | 18.37% | 29.01% | 24.43% | 0.509 | 54.5% | 6.1% |
+| `sdrag_extract_floor` (`+ rules ∪ dir`) | 6.36% | 6.11% | 19.08% | 6.87% | 0.544 | 54.5% | 6.1% |
+| `sdrag_extract_matched` (`+ floor + all peripherals`) | 2.80% | 3.05% | 3.82% | 2.29% | 0.476 | 36.4% | 21.2% |
+| `static_mask_dir` (`Static-Mask + dir`) | 11.20% | 8.65% | 17.56% | 12.98% | 0.557 | 57.6% | 9.1% |
+| `ours` (offline 1.5B + floor + all peripherals) | 3.82% | 3.82% | 3.82% | 4.58% | 0.533 | 45.5% | 15.2% |
